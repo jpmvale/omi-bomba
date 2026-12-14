@@ -6,6 +6,7 @@ import * as sessao from './net/sessao';
 import { frase } from './net/mensagens';
 import { avisar, definir, errar, ler, pontuou, useEstado } from './state/loja';
 import { limparArena, quadroAtual, receberQuadro } from './jogo/arena';
+import { somDoQuadro } from './som';
 import { Avisos } from './components/Avisos';
 import { BloqueioConexao, FaixaConexao } from './components/Conexao';
 import { Home } from './screens/Home';
@@ -91,6 +92,7 @@ export function App() {
       case 'game:frame': {
         const v = msg.payload as MatchView;
         narrar(v);
+        somDoQuadro(v, quadroAtual()?.view ?? null, ler().eu);
         receberQuadro(v);
         break;
       }

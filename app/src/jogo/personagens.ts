@@ -40,6 +40,25 @@ const OLHAR: Record<Dir, [number, number]> = {
 };
 
 /**
+ * A pose do personagem. Quem desenha a arena diz o que está acontecendo; como
+ * cada pose se parece é assunto deste arquivo.
+ */
+export interface Pose {
+  /**
+   * `normal`: parado ou andando (conforme `anda`). `carregando`: braços para
+   * cima, com uma bomba na cabeça. `vitoria`: comemorando. `morrendo`: a
+   * animação de quem foi pego, de `progresso` 0 a 1. `fantasma`: na borda.
+   */
+  tipo: 'normal' | 'carregando' | 'vitoria' | 'morrendo' | 'fantasma';
+  /** De 0 a 1, para as poses que têm começo e fim (`morrendo`). */
+  progresso?: number;
+  /** Está de fato andando agora (`anda` sozinho não distingue parado de começo do passo). */
+  andando?: boolean;
+  /** Com a caveira: o personagem mostra que está amaldiçoado. */
+  amaldicoado?: boolean;
+}
+
+/**
  * Desenha o personagem com o centro em (cx, cy) e `t` de tamanho (a casa).
  * `anda` (0..1) balança os pés; `tempo` em ms anima o detalhe da cabeça.
  */
@@ -52,6 +71,7 @@ export function desenharPersonagem(
   olhando: Dir = 'BAIXO',
   anda = 0,
   tempo = 0,
+  _pose: Pose = { tipo: 'normal' },
 ): void {
   const v = VISUAL[p];
   const r = t * 0.34;

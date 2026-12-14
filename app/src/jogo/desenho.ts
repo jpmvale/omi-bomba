@@ -385,7 +385,8 @@ function desenharChama(ctx: CanvasRenderingContext2D, px: number, py: number, t:
   }
 }
 
-function desenharItem(ctx: CanvasRenderingContext2D, px: number, py: number, t: number, tipo: TipoItem, agora: number): void {
+/** O item numa casa de lado `t` com o canto em (px, py). Exportado: o placar e as regras usam o mesmo desenho (`IconeDeItem`). */
+export function desenharItem(ctx: CanvasRenderingContext2D, px: number, py: number, t: number, tipo: TipoItem, agora: number): void {
   const m = t * 0.14;
   const flutua = Math.sin(agora / 250) * t * 0.03;
   ctx.fillStyle = tipo === 'CAVEIRA' ? COR.caveiraFundo : COR.itemFundo;
