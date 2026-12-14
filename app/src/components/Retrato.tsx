@@ -1,9 +1,23 @@
 import { useEffect, useRef } from 'react';
 import type { Personagem } from '@omi-bomba/protocol';
-import { desenharPersonagem } from '../jogo/personagens';
+import type { Dir } from '@omi-bomba/rules';
+import { desenharPersonagem, type Pose } from '../jogo/personagens';
 
-/** O personagem parado, de frente. Usado no lobby, no placar e no chat. */
-export function Retrato({ personagem, tamanho = 36, apagado = false }: { personagem: Personagem; tamanho?: number; apagado?: boolean }) {
+/**
+ * O personagem num quadradinho. Usado no lobby, no placar e no chat.
+ * `animado` dá vida a ele (respira, pisca) — para os retratos grandes, não
+ * para os trinta pequenos de uma lista. `pose` e `olhando` escolhem como aparece.
+ */
+export function Retrato({
+  personagem, tamanho = 36, apagado = false,
+}: {
+  personagem: Personagem;
+  tamanho?: number;
+  apagado?: boolean;
+  animado?: boolean;
+  pose?: Pose['tipo'];
+  olhando?: Dir;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current;
