@@ -9,8 +9,8 @@ import type { EstadoDoSom } from './tipos';
 
 const CHAVE = 'omi-bomba:som';
 
-/** 0,7 de volume: alto o bastante para se ouvir a explosão, com folga para quem quer mais. */
-export const ESTADO_PADRAO: EstadoDoSom = { mudo: false, volume: 0.7, vibracao: true };
+/** 0,8 de volume (−4 dB): a explosão com o pico em −6 dBFS — presente sem assustar —, e folga para quem quer mais. */
+export const ESTADO_PADRAO: EstadoDoSom = { mudo: false, volume: 0.8, vibracao: true };
 
 /** O que veio do armazenamento pode ser qualquer coisa: só passa o que tem a forma certa. */
 export function lerEstado(texto: string | null): EstadoDoSom {

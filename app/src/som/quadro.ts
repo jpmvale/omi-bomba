@@ -54,21 +54,31 @@ function casaDe(j: JogadorVisto): [number, number] {
 }
 
 /**
- * Os sons deste quadro. `anterior` é o último quadro que o cliente tinha (ou
- * `null`); `gradeAnterior` é a grade dele, quando o chamador a guardou à parte
- * (o servidor só manda a grade quando ela muda).
+ * Os sons deste quadro. `anterior` é o último quadro que JÁ SOOU (ou `null`);
+ * `gradeAnterior` e `grade` são as grades dos dois, quando o chamador as
+ * guardou à parte (o servidor só manda a grade no quadro em que ela muda).
  *
- * Quadro repetido ou velho devolve lista vazia; quadro sem anterior que sirva
- * só rende os próprios eventos — que são de agora —, nunca uma transição.
+ * Quadro repetido ou velho devolve lista vazia. Quadro sem anterior que sirva
+ * só rende os próprios eventos — que são de agora —, nunca uma transição. E o
+ * mesmo passo com outro desfecho (o anfitrião encerrou a partida entre dois
+ * passos) só rende a transição: os eventos dele já soaram.
  */
 export function sonsDoQuadro(
   v: MatchView,
   anterior: MatchView | null,
   eu: string | null,
   gradeAnterior: string | undefined = anterior?.grade,
+  grade: string | undefined = v.grade,
 ): SomPedido[] {
   const mesma = anterior !== null && anterior.matchId === v.matchId;
-  if (mesma && (v.passo < anterior.passo || (v.passo === anterior.passo && v.endReason === anterior.endReason))) return [];
+  // Partida já encerrada, vista pela primeira vez (recarregou na tela do fim):
+  // os eventos que ela carrega são do último passo, de minutos atrás.
+  if (!mesma) {
+    if (v.endReason !== null) return [];
+  } else if (v.passo < anterior.passo || (v.passo === anterior.passo && v.endReason === anterior.endReason)) {
+    return [];
+  }
+  const repetido = mesma && v.passo === anterior.passo;
   const antes = mesma && v.passo - anterior.passo <= SALTO_MAXIMO ? anterior : null;
 
   const sons: SomPedido[] = [];
@@ -105,7 +115,7 @@ export function sonsDoQuadro(
   let morri = false;
   let mortes = 0;
 
-  for (const e of v.eventos) {
+  for (const e of repetido ? [] : v.eventos) {
     switch (e.tipo) {
       case 'EXPLOSAO':
         explosoes += 1;
@@ -171,12 +181,12 @@ export function sonsDoQuadro(
     const mesmaRodada = antes.rodada === v.rodada;
 
     // Caixa que virou chão. Só dentro da mesma rodada: na virada a grade inteira é outra.
-    if (v.grade && gradeAnterior && mesmaRodada && v.grade !== gradeAnterior && gradeAnterior.length === v.grade.length) {
+    if (grade && gradeAnterior && mesmaRodada && grade !== gradeAnterior && gradeAnterior.length === grade.length) {
       let caixas = 0;
       let somaX = 0;
       let perto = 0;
-      for (let i = 0; i < v.grade.length; i++) {
-        if (gradeAnterior.charCodeAt(i) !== 50 || v.grade.charCodeAt(i) !== 48) continue; // '2' → '0'
+      for (let i = 0; i < grade.length; i++) {
+        if (gradeAnterior.charCodeAt(i) !== 50 || grade.charCodeAt(i) !== 48) continue; // '2' → '0'
         const x = i % LARGURA;
         caixas += 1;
         somaX += x;
@@ -248,4 +258,56 @@ export function vibracaoDoQuadro(v: MatchView, eu: string | null): number | numb
     if (j?.vivo && Math.abs(e.x - j.x) + Math.abs(e.y - j.y) <= 2) perto = true;
   }
   return perto ? 25 : null;
+}
+
+/** O que a memória diz de um quadro novo: contra o que compará-lo. */
+export interface QuadroNovo {
+  /** O quadro anterior que serve de base (o mais recente entre o que já soou e o que a tela tinha). */
+  base: MatchView | null;
+  gradeDaBase: string | undefined;
+  grade: string | undefined;
+  /** Mesmo passo de um quadro que já soou, com outro desfecho: só a transição é nova. */
+  repetido: boolean;
+}
+
+/**
+ * A memória do que já soou.
+ *
+ * A tela passa o quadro que ELA tem como anterior, mas o retrato da sala
+ * (`room:state`) atualiza a arena sem passar pelo som — e no passo em que a
+ * partida acaba ele chega ANTES do quadro, com o mesmo passo. Confiando só na
+ * tela, o último quadro pareceria repetido, e a explosão final e a fanfarra
+ * ficariam mudas. Com memória própria, repetido é o que já SOOU.
+ *
+ * Guarda também a última grade: o servidor só a manda no quadro em que muda
+ * (e, depois de um retrato, nem nesse), e é da diferença dela que sai o som
+ * da caixa.
+ */
+export function criarMemoriaDosQuadros(): { receber(v: MatchView, anterior: MatchView | null): QuadroNovo | null } {
+  let soou: MatchView | null = null;
+  let sabida: { matchId: string; versao: number; grade: string } | null = null;
+
+  return {
+    /** `null` se o quadro já soou (repetido ou velho); senão, a base de comparação — e ele passa a ser o último. */
+    receber(v, anterior) {
+      const meu = soou !== null && soou.matchId === v.matchId ? soou : null;
+      if (meu && (v.passo < meu.passo || (v.passo === meu.passo && v.endReason === meu.endReason))) return null;
+
+      const daTela = anterior !== null && anterior.matchId === v.matchId ? anterior : null;
+      const base = daTela && daTela.passo < v.passo && (!meu || daTela.passo > meu.passo) ? daTela : meu;
+
+      const minha = sabida !== null && sabida.matchId === v.matchId ? sabida : null;
+      const gradeDe = (q: MatchView | null): string | undefined =>
+        q === null ? undefined : (q.grade ?? (minha !== null && minha.versao === q.gradeVersao ? minha.grade : undefined));
+      // A grade deste quadro: a dele, a que eu já sabia, ou a do retrato que chegou na frente.
+      const grade = gradeDe(v) ?? (daTela && daTela.gradeVersao === v.gradeVersao ? daTela.grade : undefined);
+      const gradeDaBase = gradeDe(base);
+
+      soou = v;
+      if (grade !== undefined && (minha === null || minha.versao !== v.gradeVersao)) {
+        sabida = { matchId: v.matchId, versao: v.gradeVersao, grade };
+      }
+      return { base, gradeDaBase, grade, repetido: meu !== null && meu.passo === v.passo };
+    },
+  };
 }
