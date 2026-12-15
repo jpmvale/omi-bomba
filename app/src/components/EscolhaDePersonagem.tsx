@@ -1,7 +1,13 @@
+import type { CSSProperties } from 'react';
 import { NOME_DO_PERSONAGEM, PERSONAGENS, type Personagem } from '@omi-bomba/protocol';
+import { corDoPersonagem } from './cores';
 import { Retrato } from './Retrato';
 
-/** A grade dos oito personagens. Os tomados por outra pessoa da arena ficam apagados. */
+/**
+ * Os oito personagens, todos à vista: quatro por linha, sem rolagem. O
+ * escolhido acende na cor dele; os tomados por outra pessoa da arena ficam
+ * apagados e dizem "em uso".
+ */
 export function EscolhaDePersonagem({
   atual, tomados = new Set(), aoEscolher,
 }: {
@@ -16,15 +22,19 @@ export function EscolhaDePersonagem({
         return (
           <button
             key={p}
+            type="button"
             role="radio"
             aria-checked={atual === p}
             aria-label={`${NOME_DO_PERSONAGEM[p]}${tomado ? ' (já escolhido)' : ''}`}
             disabled={tomado}
+            data-som="alternar"
             className={`personagem ${atual === p ? 'personagem--escolhido' : ''}`}
+            style={{ '--cor': corDoPersonagem(p) } as CSSProperties}
             onClick={() => aoEscolher(p)}
           >
-            <Retrato personagem={p} tamanho={44} apagado={tomado} />
-            <span>{NOME_DO_PERSONAGEM[p]}</span>
+            <Retrato personagem={p} tamanho={48} apagado={tomado} />
+            <span className="personagem-nome">{NOME_DO_PERSONAGEM[p]}</span>
+            {tomado && <span className="personagem-uso">em uso</span>}
           </button>
         );
       })}
