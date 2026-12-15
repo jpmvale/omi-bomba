@@ -11,9 +11,9 @@ export function Bomba({ tamanho, className }: { tamanho?: number | string; class
     <svg className={className} width={tamanho} height={tamanho} viewBox="0 0 64 64" aria-hidden focusable="false">
       <defs>
         <radialGradient id={`${id}c`} cx="0.36" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#5a68b4" />
-          <stop offset="0.45" stopColor="#252d5e" />
-          <stop offset="1" stopColor="#0d1129" />
+          <stop offset="0" stopColor="#8e9cf2" />
+          <stop offset="0.5" stopColor="#3f4b9a" />
+          <stop offset="1" stopColor="#171d47" />
         </radialGradient>
         <radialGradient id={`${id}f`}>
           <stop offset="0" stopColor="#ff8a1f" stopOpacity="0.75" />
@@ -26,8 +26,9 @@ export function Bomba({ tamanho, className }: { tamanho?: number | string; class
       <path d="M41 19q3-9 10-8" fill="none" stroke="#05070f" strokeWidth="6.5" strokeLinecap="round" />
       <path d="M41 19q3-9 10-8" fill="none" stroke="#d89a55" strokeWidth="3.2" strokeLinecap="round" />
       {/* o bocal */}
-      <rect x="33.5" y="15" width="13" height="10" rx="3" transform="rotate(33 40 20)" fill="#3b4686" stroke="#05070f" strokeWidth="2.5" />
-      {/* o corpo */}
+      <rect x="33.5" y="15" width="13" height="10" rx="3" transform="rotate(33 40 20)" fill="#5563b8" stroke="#05070f" strokeWidth="2.5" />
+      {/* o corpo: o contorno escuro some na noite, então um fio de luz fria por fora o segura */}
+      <circle cx="29" cy="38" r="23" fill="none" stroke="#9db8ff" strokeWidth="1.2" opacity="0.4" />
       <circle cx="29" cy="38" r="21" fill={`url(#${id}c)`} stroke="#05070f" strokeWidth="3" />
       {/* a luz quente do fogo na borda, e o brilho de brinquedo */}
       <path d="M43.5 25.500a19 19 0 0 1 4 17" fill="none" stroke="#ff8a1f" strokeWidth="2.6" strokeLinecap="round" opacity="0.9" />

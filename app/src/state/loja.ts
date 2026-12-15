@@ -14,6 +14,8 @@ export interface Aviso {
   id: number;
   texto: string;
   tipo: 'info' | 'erro' | 'ponto';
+  /** Já venceu e está tocando a animação de saída: some logo em seguida. */
+  saindo?: boolean;
 }
 
 export interface Estado {
@@ -55,12 +57,32 @@ export function useEstado(): Estado {
   );
 }
 
+/** Quantos avisos cabem na pilha: o quarto empurra o mais velho para fora. */
+export const PILHA_DE_AVISOS = 3;
+/** Igual à duração de `aviso-sai` em `componentes.css` (`--d-2`). */
+const SAIDA_MS = 200;
+
 let proximoAviso = 1;
 
+const tirar = (id: number): void => definir({ avisos: estado.avisos.filter((a) => a.id !== id) });
+
+/** Marca o aviso como saindo (a animação toca) e o remove quando ela acaba. */
+function dispensar(id: number): void {
+  if (!estado.avisos.some((a) => a.id === id && !a.saindo)) return;
+  definir({ avisos: estado.avisos.map((a) => (a.id === id ? { ...a, saindo: true } : a)) });
+  setTimeout(() => tirar(id), SAIDA_MS);
+}
+
 function empurrar(texto: string, tipo: Aviso['tipo'], ms: number): void {
+  // O mesmo aviso duas vezes seguidas (dois cliques em "copiar") não empilha.
+  const ultimo = estado.avisos[estado.avisos.length - 1];
+  if (ultimo && !ultimo.saindo && ultimo.texto === texto && ultimo.tipo === tipo) return;
   const id = proximoAviso++;
-  definir({ avisos: [...estado.avisos, { id, texto, tipo }].slice(-4) });
-  setTimeout(() => definir({ avisos: estado.avisos.filter((a) => a.id !== id) }), ms);
+  definir({ avisos: [...estado.avisos, { id, texto, tipo }] });
+  // Pilha cheia: os mais velhos saem já, com a mesma animação.
+  const vivos = estado.avisos.filter((a) => !a.saindo);
+  for (const velho of vivos.slice(0, Math.max(0, vivos.length - PILHA_DE_AVISOS))) dispensar(velho.id);
+  setTimeout(() => dispensar(id), ms);
 }
 
 export const avisar = (texto: string): void => empurrar(texto, 'info', 3_000);

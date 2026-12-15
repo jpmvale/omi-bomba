@@ -17,7 +17,7 @@ import { corDoNome, corDoPersonagem } from '../components/cores';
 import { EscolhaDePersonagem } from '../components/EscolhaDePersonagem';
 import { Gaveta } from '../components/Gaveta';
 import { Icone } from '../components/Icone';
-import { Bomba } from '../components/Marca';
+import { Marca } from '../components/Marca';
 import { Retrato } from '../components/Retrato';
 import { Segmentado } from '../components/Segmentado';
 import { linkDoConvite } from '../net/sessao';
@@ -109,12 +109,9 @@ export function Lobby({
           : 'Precisa de pelo menos uma pessoa na arena.';
 
   return (
-    <div className="sala">
+    <div className="sala tela">
       <header className="sala-topo">
-        <span className="sala-marca">
-          <Bomba tamanho={30} />
-          <span className="display">OmiBomba</span>
-        </span>
+        <span className="sala-marca"><Marca /></span>
         <div className="icones">
           <BotaoSom />
           <button type="button" aria-label="Regras" title="Como se joga" onClick={aoAbrirRegras}><Icone nome="ajuda" /></button>
