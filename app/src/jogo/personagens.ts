@@ -54,7 +54,7 @@ const NORMAL: Pose = { tipo: 'normal' };
 /** O corpo dos moldes vai até y = 0,36; encolhido, sobra chão para os pés aparecerem. */
 const ESCALA = 0.92;
 const BASE_DO_MOLDE = 0.36;
-const BASE = 0.305;
+const BASE = 0.288;
 /** Onde os pés pisam (o combinado com a arena é 0,38: é a sola). */
 const CHAO = 0.335;
 
@@ -308,8 +308,8 @@ function boneco(
   if (temPes) {
     if (vista === 2) {
       // De lado, um pé vai à frente e o outro atrás; o de trás desenha primeiro.
-      pe(ctx, q, 0.02 - 0.1 * av, CHAO - 0.06 * arE + pesY, 0.02);
-      pe(ctx, q, 0.02 + 0.1 * av, CHAO - 0.06 * arD + pesY, 0.02);
+      pe(ctx, q, 0.02 - 0.14 * av, CHAO - 0.07 * arE + pesY, 0.025);
+      pe(ctx, q, 0.02 + 0.14 * av, CHAO - 0.07 * arD + pesY, 0.025);
     } else {
       pe(ctx, q, -0.15, CHAO - 0.065 * arE + pesY, 0);
       pe(ctx, q, 0.15, CHAO - 0.065 * arD + pesY, 0);
@@ -322,8 +322,8 @@ function boneco(
     mao(ctx, q, mEx + 0.03, mEy + dy);
     mao(ctx, q, mDx - 0.03, mDy + dy);
   } else if (vista === 2 && tipo !== 'carregando') {
-    // A mão de lá aparece só quando balança para a frente.
-    mao(ctx, q, larg * 0.55 - 0.13 * av, 0.12 + dy - 0.02 * Math.abs(av));
+    // A mão de lá espia pela frente do corpo: é mais uma pista de para onde ele vai.
+    mao(ctx, q, larg + 0.01 - 0.1 * av, 0.15 + dy);
   }
 
   // --- Corpo ---
@@ -343,13 +343,14 @@ function boneco(
 
   corpo(ctx, m, q, !temPes);
   if (m.sobre) m.sobre(ctx, q);
-  if (vista !== 1) rosto(ctx, m, q, olhos, labios, bocaK, ox, oy, maldito ? tempo : -1);
+  if (vista !== 1) rosto(ctx, m, q, olhos, labios, bocaK, ox, oy, tempo);
   ctx.restore();
 
   // --- Mãos da frente ---
   if (!maoAtras) {
     if (vista === 2 && tipo !== 'carregando') {
-      mao(ctx, q, 0.0 + 0.13 * av, 0.13 + dy - 0.02 * Math.abs(av));
+      // A de cá fica baixa e para trás, longe da boca.
+      mao(ctx, q, -0.1 + 0.12 * av, 0.2 + dy - 0.025 * Math.abs(av));
     } else {
       mao(ctx, q, mEx, mEy + dy);
       mao(ctx, q, mDx, mDy + dy);
@@ -512,7 +513,9 @@ function olho(
     ctx.lineTo(x + a, y + a);
     ctx.moveTo(x + a, y - a);
     ctx.lineTo(x - a, y + a);
-    ctx.strokeStyle = m.olhoClaro ? v.branco : v.contorno;
+    // Em claro: o corpo já é fuligem, e X escuro sobre fuligem não se vê.
+    ctx.lineWidth = fio * 1.25;
+    ctx.strokeStyle = v.branco;
     ctx.stroke();
     return;
   }
@@ -539,11 +542,27 @@ function olho(
   let pr = rx * 0.62;
   if (modo === 'susto') pr = rx * 0.3;
   if (modo === 'tonto') {
-    // Cada pupila roda para um lado: o olho não acha onde parar.
-    const a = tonto / 140 + qual * 2.4;
+    // Cada olho roda para um lado: não acha onde parar.
     const g = qual === 0 ? 1 : -1;
-    px = x + Math.cos(a * g) * rx * 0.36;
-    py = y + Math.sin(a * g) * ry * 0.36;
+    const a = (tonto / 150) * g + qual * 2.4;
+    if (q.lod > 0) {
+      // Com espaço, uma espiral girando no lugar da pupila.
+      ctx.beginPath();
+      for (let n = 0; n <= 14; n++) {
+        const u = n / 14;
+        const b = a + u * 9 * g;
+        const ex = x + Math.cos(b) * rx * 0.82 * u;
+        const ey = y + Math.sin(b) * ry * 0.82 * u;
+        if (n === 0) ctx.moveTo(ex, ey);
+        else ctx.lineTo(ex, ey);
+      }
+      ctx.lineWidth = Math.max(q.lw * 0.8, rx * 0.2);
+      ctx.strokeStyle = v.pupila;
+      ctx.stroke();
+      return;
+    }
+    px = x + Math.cos(a) * rx * 0.36;
+    py = y + Math.sin(a) * ry * 0.36;
     pr = rx * 0.42;
   }
   ctx.beginPath();

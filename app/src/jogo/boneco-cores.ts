@@ -75,7 +75,7 @@ function derivar(v: Visual): Paleta {
   return {
     ...v,
     pe: misturar(v.sombra, v.contorno, 0.34),
-    mao: misturar(v.luz, '#ffffff', 0.5),
+    mao: misturar(v.luz, '#ffffff', 0.18),
     branco: '#ffffff',
     pupila: misturar(v.contorno, '#0c0a14', 0.5),
     bochecha: misturar(v.corpo, '#ff4f6d', 0.5),
@@ -88,7 +88,7 @@ const NORMAIS = Object.fromEntries(
 ) as Record<Personagem, Paleta>;
 
 // O Carvão é o caso difícil: 1,9:1 contra o chão da arena se ficar só no cinza.
-NORMAIS.carvao.borda = '#b4bccb';
+NORMAIS.carvao.borda = '#9aa3b7';
 NORMAIS.carvao.pe = '#7f8798';
 
 const tingidas = new Map<string, Paleta>();
@@ -116,10 +116,27 @@ function tingir(p: Personagem, cor: string, k: number, kContorno: number): Palet
 export const paletaNormal = (p: Personagem): Paleta => NORMAIS[p];
 
 /** Sob a caveira: um arroxeado doentio. O matiz ainda aparece por baixo. */
-export const paletaMaldita = (p: Personagem): Paleta => tingir(p, '#7a55b8', 0.42, 0.3);
+export const paletaMaldita = (p: Personagem): Paleta => tingir(p, '#8a4fd0', 0.3, 0.3);
 
 /** Fantasma: o matiz lavado de branco-azulado, contorno mais mole. */
-export const paletaFantasma = (p: Personagem): Paleta => tingir(p, '#eaf2ff', 0.5, 0.45);
+export const paletaFantasma = (p: Personagem): Paleta => tingir(p, '#eaf2ff', 0.36, 0.45);
 
-/** Chamuscado, de 0 (inteiro) a 1 (fuligem). */
-export const paletaQueimada = (p: Personagem, k: number): Paleta => tingir(p, '#2a2630', k * 0.84, 0.6);
+const CINZA = '#8a8492';
+const queimadas = new Map<string, Paleta>();
+
+/**
+ * Chamuscado, de 0 (inteiro) a 1 (fuligem). A fuligem é escura como o chão da
+ * arena, então o boneco queimado ganha um fio de cinza por fora (e os olhos em
+ * X vão em claro): sem isso ele some no meio da própria morte.
+ */
+export function paletaQueimada(p: Personagem, k: number): Paleta {
+  const base = tingir(p, '#3b3642', k * 0.8, 0.6);
+  if (k < 0.5) return base;
+  const chave = p + Math.round(k * DEGRAUS);
+  let q = queimadas.get(chave);
+  if (q === undefined) {
+    q = { ...base, borda: CINZA, mao: misturar(base.mao, CINZA, 0.3) };
+    queimadas.set(chave, q);
+  }
+  return q;
+}
