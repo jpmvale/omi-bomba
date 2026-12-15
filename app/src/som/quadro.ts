@@ -259,3 +259,55 @@ export function vibracaoDoQuadro(v: MatchView, eu: string | null): number | numb
   }
   return perto ? 25 : null;
 }
+
+/** O que a memória diz de um quadro novo: contra o que compará-lo. */
+export interface QuadroNovo {
+  /** O quadro anterior que serve de base (o mais recente entre o que já soou e o que a tela tinha). */
+  base: MatchView | null;
+  gradeDaBase: string | undefined;
+  grade: string | undefined;
+  /** Mesmo passo de um quadro que já soou, com outro desfecho: só a transição é nova. */
+  repetido: boolean;
+}
+
+/**
+ * A memória do que já soou.
+ *
+ * A tela passa o quadro que ELA tem como anterior, mas o retrato da sala
+ * (`room:state`) atualiza a arena sem passar pelo som — e no passo em que a
+ * partida acaba ele chega ANTES do quadro, com o mesmo passo. Confiando só na
+ * tela, o último quadro pareceria repetido, e a explosão final e a fanfarra
+ * ficariam mudas. Com memória própria, repetido é o que já SOOU.
+ *
+ * Guarda também a última grade: o servidor só a manda no quadro em que muda
+ * (e, depois de um retrato, nem nesse), e é da diferença dela que sai o som
+ * da caixa.
+ */
+export function criarMemoriaDosQuadros(): { receber(v: MatchView, anterior: MatchView | null): QuadroNovo | null } {
+  let soou: MatchView | null = null;
+  let sabida: { matchId: string; versao: number; grade: string } | null = null;
+
+  return {
+    /** `null` se o quadro já soou (repetido ou velho); senão, a base de comparação — e ele passa a ser o último. */
+    receber(v, anterior) {
+      const meu = soou !== null && soou.matchId === v.matchId ? soou : null;
+      if (meu && (v.passo < meu.passo || (v.passo === meu.passo && v.endReason === meu.endReason))) return null;
+
+      const daTela = anterior !== null && anterior.matchId === v.matchId ? anterior : null;
+      const base = daTela && daTela.passo < v.passo && (!meu || daTela.passo > meu.passo) ? daTela : meu;
+
+      const minha = sabida !== null && sabida.matchId === v.matchId ? sabida : null;
+      const gradeDe = (q: MatchView | null): string | undefined =>
+        q === null ? undefined : (q.grade ?? (minha !== null && minha.versao === q.gradeVersao ? minha.grade : undefined));
+      // A grade deste quadro: a dele, a que eu já sabia, ou a do retrato que chegou na frente.
+      const grade = gradeDe(v) ?? (daTela && daTela.gradeVersao === v.gradeVersao ? daTela.grade : undefined);
+      const gradeDaBase = gradeDe(base);
+
+      soou = v;
+      if (grade !== undefined && (minha === null || minha.versao !== v.gradeVersao)) {
+        sabida = { matchId: v.matchId, versao: v.gradeVersao, grade };
+      }
+      return { base, gradeDaBase, grade, repetido: meu !== null && meu.passo === v.passo };
+    },
+  };
+}

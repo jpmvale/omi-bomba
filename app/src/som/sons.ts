@@ -118,7 +118,8 @@ let curvaQuente: Float32Array<ArrayBuffer> | null = null;
 function quente(k: Kit, d: AudioNode): WaveShaperNode {
   if (!curvaQuente) {
     curvaQuente = new Float32Array(1025);
-    for (let i = 0; i < 1025; i++) curvaQuente[i] = Math.tanh(2.2 * (i / 512 - 1)) / Math.tanh(2.2);
+    // Sai em ±0,6: saturado, o grave ficaria sempre no talo e mandaria na explosão inteira.
+    for (let i = 0; i < 1025; i++) curvaQuente[i] = (0.6 * Math.tanh(2.2 * (i / 512 - 1))) / Math.tanh(2.2);
   }
   const w = k.c.createWaveShaper();
   w.curve = curvaQuente;
@@ -284,7 +285,7 @@ const MONTAR: Record<NomeDoSom, Montar> = {
   /** Um toque de tecla de brinquedo: um pingo que cai de altura, com um fio de contato. */
   clique(k, d, t) {
     const f = 620 * perto(k, 0.04);
-    chiado(k, d, t, { tipo: 'bandpass', f: 2200, Q: 1.2, p: 0.05, a: 0.001, q: 0.02 });
+    chiado(k, d, t, { tipo: 'bandpass', f: 2200, Q: 1.2, p: 0.25, a: 0.001, q: 0.02 });
     tom(k, d, t, { f: f * 1.45, f1: f, tg: 0.03, p: 0.2, a: 0.002, q: 0.06 });
   },
 
@@ -319,9 +320,10 @@ const MONTAR: Record<NomeDoSom, Montar> = {
   },
 
   /** Erro: dois zumbidos graves, o segundo meio tom abaixo. Abafado para não raspar. */
+  // Não mais grave que isto: abaixo de ~220 Hz o alto-falante do celular não entrega a fundamental.
   erro(k, d, t) {
-    const b = abafar(k, d, 1100);
-    frase(k, b, t, 'oca', [[54, 0, 0.1, 1, 0.6], [53, 0.125, 0.19, 1, 0.15]], 0.3);
+    const b = abafar(k, d, 1600);
+    frase(k, b, t, 'oca', [[58, 0, 0.1, 1, 0.6], [57, 0.125, 0.19, 1, 0.15]], 0.3);
   },
 
   /** Aviso: um sininho neutro (fundamental e dois parciais que somem antes). */
@@ -350,15 +352,15 @@ const MONTAR: Record<NomeDoSom, Montar> = {
   /** Soltar a bomba: um "plop" que afunda e o pavio pegando ("tss"). */
   bomba(k, d, t) {
     const f = perto(k, 0.06);
-    tom(k, d, t, { f: 310 * f, f1: 125 * f, tg: 0.07, p: 0.42, a: 0.003, q: 0.13 });
-    chiado(k, d, t + 0.025, { tipo: 'bandpass', f: 3000, Q: 2, p: 0.06, a: 0.012, q: 0.17 });
+    tom(k, d, t, { o: 'redonda', f: 330 * f, f1: 130 * f, tg: 0.07, p: 0.36, a: 0.003, q: 0.13 });
+    chiado(k, d, t + 0.025, { tipo: 'bandpass', f: 3000, Q: 2, p: 0.45, a: 0.012, q: 0.17 });
   },
 
   /**
-   * A explosão, em três tempos: o estalo (ruído agudo, 30 ms), o corpo (um
-   * grave que despenca de ~150 para 40 Hz, saturado para aparecer em
-   * alto-falante pequeno, mais um soco médio) e a cauda (ruído cujo filtro
-   * fecha enquanto o volume cai — o fogo abafando).
+   * A explosão, em três tempos: o estalo (ruído médio-agudo, 40 ms), o corpo
+   * (um grave que despenca de ~150 para 40 Hz e um ronco de ruído médio,
+   * saturados juntos, mais um soco) e a cauda (ruído cujo filtro fecha
+   * enquanto o volume cai — o fogo abafando).
    *
    * A variante 1 é a réplica de uma corrente: sem o grave longo, mais curta.
    * Dez bombas juntas são UMA explosão e duas réplicas, não dez somadas.
@@ -366,27 +368,34 @@ const MONTAR: Record<NomeDoSom, Montar> = {
   explosao(k, d, t) {
     const f = perto(k, 0.1);
     const dur = perto(k, 0.15);
+    // Nada de chiado fino: todo o ruído da explosão passa por um teto de agudos.
+    const r = abafar(k, d, 5200);
     if (k.v === 1) {
-      chiado(k, d, t, { tipo: 'highpass', f: 900, p: 0.3, a: 0.001, q: 0.03 });
-      tom(k, d, t, { o: 'triangle', f: 210 * f, f1: 70, tg: 0.1, p: 0.4, a: 0.002, q: 0.17 });
-      chiado(k, d, t, { f: 2000, f1: 300, tg: 0.25 * dur, Q: 0.8, p: 0.4, a: 0.004, q: 0.42 * dur });
+      chiado(k, r, t, { tipo: 'bandpass', f: 1900, Q: 0.6, p: 0.8, a: 0.001, q: 0.03 });
+      tom(k, d, t, { o: 'triangle', f: 230 * f, f1: 80, tg: 0.1, p: 0.4, a: 0.002, q: 0.17 });
+      chiado(k, r, t, { f: 1800, f1: 300, tg: 0.25 * dur, Q: 0.8, p: 1.1, a: 0.004, q: 0.42 * dur });
       return;
     }
     const s = quente(k, d);
-    chiado(k, d, t, { tipo: 'highpass', f: 1200, p: 0.42, a: 0.001, q: 0.035 });
-    tom(k, s, t, { f: 150 * f, f1: 40, tg: 0.32, p: 0.95, a: 0.004, q: 0.5 * dur });
-    tom(k, d, t, { o: 'triangle', f: 250 * f, f1: 62, tg: 0.14, p: 0.45, a: 0.002, q: 0.21 });
-    chiado(k, d, t + 0.01, { tipo: 'bandpass', f: 1400, f1: 500, tg: 0.4 * dur, Q: 0.9, p: 0.22, a: 0.01, q: 0.5 * dur });
-    chiado(k, d, t, { f: 2600, f1: 260, tg: 0.45 * dur, Q: 0.8, p: 0.6, a: 0.005, q: 0.78 * dur });
+    // O estalo.
+    chiado(k, r, t, { tipo: 'bandpass', f: 2400, Q: 0.6, p: 1.1, a: 0.001, q: 0.045 });
+    // O corpo: o grave que despenca e o ronco (ruído médio), saturados JUNTOS —
+    // um modula o outro, e é esse grão que sobra num alto-falante sem grave.
+    tom(k, s, t, { f: 150 * f, f1: 40, tg: 0.32, p: 0.6, a: 0.004, s: 0.03, q: 0.5 * dur });
+    chiado(k, s, t, { tipo: 'bandpass', f: 520 * f, f1: 170, tg: 0.35 * dur, Q: 0.9, p: 1.6, a: 0.004, s: 0.04, q: 0.5 * dur });
+    // O soco, no médio-grave.
+    tom(k, d, t, { o: 'triangle', f: 300 * f, f1: 70, tg: 0.14, p: 0.45, a: 0.002, q: 0.22 });
+    // A cauda: o fogo abafando.
+    chiado(k, r, t, { f: 3000, f1: 260, tg: 0.5 * dur, Q: 0.8, p: 1.4, a: 0.005, s: 0.05, q: 0.78 * dur });
   },
 
   /** Caixa quebrando: madeira — duas batidas ocas e as lascas. */
   caixa(k, d, t) {
     const f = perto(k, 0.12);
-    chiado(k, d, t, { tipo: 'bandpass', f: 1100 * f, Q: 1.5, p: 0.3, a: 0.001, q: 0.06 });
+    chiado(k, d, t, { tipo: 'bandpass', f: 1100 * f, Q: 1.5, p: 1.2, a: 0.001, q: 0.06 });
     tom(k, d, t, { o: 'triangle', f: 340 * f, f1: 220 * f, tg: 0.04, p: 0.26, a: 0.002, q: 0.07 });
     tom(k, d, t + 0.036, { o: 'triangle', f: 255 * f, f1: 170 * f, tg: 0.04, p: 0.18, a: 0.002, q: 0.08 });
-    chiado(k, d, t + 0.03, { tipo: 'bandpass', f: 700 * f, Q: 2, p: 0.16, a: 0.002, q: 0.1 });
+    chiado(k, d, t + 0.03, { tipo: 'bandpass', f: 700 * f, Q: 2, p: 0.8, a: 0.002, q: 0.1 });
   },
 
   /** Pegou item: uma figura que sobe, diferente por item, com um brilho na última nota. */
@@ -414,9 +423,9 @@ const MONTAR: Record<NomeDoSom, Montar> = {
   /** Chute: um "pof" seco com o toque do pé. */
   chute(k, d, t) {
     const f = perto(k, 0.07);
-    chiado(k, d, t, { f: 1400, p: 0.24, a: 0.001, q: 0.04 });
-    tom(k, d, t, { o: 'triangle', f: 520 * f, f1: 300 * f, tg: 0.03, p: 0.12, a: 0.002, q: 0.045 });
-    tom(k, d, t, { f: 215 * f, f1: 86 * f, tg: 0.06, p: 0.5, a: 0.002, q: 0.12 });
+    chiado(k, d, t, { f: 1400, p: 0.7, a: 0.001, q: 0.04 });
+    tom(k, d, t, { o: 'triangle', f: 520 * f, f1: 300 * f, tg: 0.03, p: 0.24, a: 0.002, q: 0.05 });
+    tom(k, d, t, { f: 215 * f, f1: 86 * f, tg: 0.06, p: 0.42, a: 0.002, q: 0.12 });
   },
 
   /** Levantou a bomba: um "uip" que sobe uma oitava. */
@@ -429,25 +438,26 @@ const MONTAR: Record<NomeDoSom, Montar> = {
   arremesso(k, d, t) {
     const f = perto(k, 0.08);
     tom(k, d, t, { f: 540 * f, f1: 300 * f, tg: 0.18, p: 0.1, a: 0.012, q: 0.2 });
-    chiado(k, d, t, { tipo: 'bandpass', f: 600 * f, f1: 1900 * f, tg: 0.13, Q: 1.4, p: 0.3, a: 0.03, q: 0.2 });
+    chiado(k, d, t, { tipo: 'bandpass', f: 600 * f, f1: 1900 * f, tg: 0.13, Q: 1.4, p: 1.1, a: 0.03, q: 0.2 });
   },
 
   /** Quique: borracha — a altura salta para cima. */
   quique(k, d, t) {
     const f = perto(k, 0.08);
-    tom(k, d, t, { f: 230 * f, f1: 430 * f, tg: 0.05, p: 0.3, a: 0.003, q: 0.12 });
+    tom(k, d, t, { o: 'redonda', f: 230 * f, f1: 430 * f, tg: 0.05, p: 0.26, a: 0.003, q: 0.12 });
   },
 
   /** Pouso da bomba arremessada: um baque pequeno. */
   pouso(k, d, t) {
     const f = perto(k, 0.08);
-    chiado(k, d, t, { f: 900, p: 0.1, a: 0.001, q: 0.03 });
-    tom(k, d, t, { f: 175 * f, f1: 82 * f, tg: 0.05, p: 0.3, a: 0.002, q: 0.085 });
+    chiado(k, d, t, { f: 900, p: 0.6, a: 0.001, q: 0.035 });
+    tom(k, d, t, { o: 'triangle', f: 330 * f, f1: 190 * f, tg: 0.03, p: 0.22, a: 0.002, q: 0.045 });
+    tom(k, d, t, { f: 175 * f, f1: 82 * f, tg: 0.05, p: 0.2, a: 0.002, q: 0.085 });
   },
 
   /** Alguém caiu: quatro notas descendo e a fumaça. */
   morte(k, d, t) {
-    chiado(k, d, t, { f: 1800, f1: 500, tg: 0.2, p: 0.14, a: 0.01, q: 0.26 });
+    chiado(k, d, t, { f: 1800, f1: 500, tg: 0.2, p: 0.5, a: 0.01, q: 0.26 });
     frase(k, d, t, 'redonda', [[79, 0, 0.07], [76, 0.07, 0.07], [72, 0.14, 0.07], [67, 0.21, 0.22, 1, 0.02]], 0.2);
   },
 
@@ -458,7 +468,7 @@ const MONTAR: Record<NomeDoSom, Montar> = {
   morri(k, d, t) {
     const b = abafar(k, d, 1600);
     tom(k, d, t, { f: 120, f1: 46, tg: 0.22, p: 0.6, a: 0.003, q: 0.36 });
-    chiado(k, d, t, { f: 1300, f1: 300, tg: 0.4, p: 0.22, a: 0.004, q: 0.5 });
+    chiado(k, d, t, { f: 1300, f1: 300, tg: 0.4, p: 0.6, a: 0.004, q: 0.5 });
     tom(k, b, t + 0.03, { o: 'oca', f: 494, f1: 110, tg: 0.6, p: 0.3, a: 0.012, s: 0.12, q: 0.6, vib: [9, 45] });
   },
 
@@ -479,9 +489,9 @@ const MONTAR: Record<NomeDoSom, Montar> = {
   /** Um bloco da arena caindo: pedra no chão. Toca a cada 0,4 s por até 45 s, então é discreto. */
   bloco(k, d, t) {
     const f = perto(k, 0.1);
-    chiado(k, d, t, { f: 700, p: 0.28, a: 0.001, q: 0.06 });
-    tom(k, d, t, { o: 'triangle', f: 300 * f, f1: 150 * f, tg: 0.03, p: 0.12, a: 0.002, q: 0.04 });
-    tom(k, d, t, { f: 132 * f, f1: 52, tg: 0.08, p: 0.55, a: 0.002, q: 0.17 });
+    chiado(k, d, t, { tipo: 'bandpass', f: 520 * f, Q: 1.1, p: 1.5, a: 0.001, q: 0.07 });
+    tom(k, d, t, { o: 'triangle', f: 300 * f, f1: 150 * f, tg: 0.03, p: 0.2, a: 0.002, q: 0.05 });
+    tom(k, d, t, { f: 132 * f, f1: 52, tg: 0.08, p: 0.22, a: 0.002, q: 0.15 });
   },
 
   // ---- fins ----------------------------------------------------------------

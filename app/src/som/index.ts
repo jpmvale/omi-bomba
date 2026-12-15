@@ -18,13 +18,15 @@ import { useSyncExternalStore } from 'react';
 import type { MatchView } from '@omi-bomba/rules';
 import { criarBarra, ganhoDoVolume, type Barra } from './barra';
 import { assinarSom, definirSom as definir, estadoDoSom as estado } from './estado';
-import { FICHAS, criarMesa, type Mesa } from './mesa';
-import { sonsDoQuadro, vibracaoDoQuadro } from './quadro';
+import { ehNomeDoSom, somDoClique } from './botoes';
+import { criarMesa, type Mesa } from './mesa';
+import { criarMemoriaDosQuadros, sonsDoQuadro, vibracaoDoQuadro } from './quadro';
 import { prepararSons } from './sons';
 import type { EstadoDoSom, NomeDoSom, OpcoesDoSom } from './tipos';
 
 export type { EstadoDoSom, NomeDoSom, OpcoesDoSom } from './tipos';
 export { sonsDoQuadro, type SomPedido } from './quadro';
+export { somDoClique } from './botoes';
 
 // ---------------------------------------------------------------------------
 // O motor
@@ -149,35 +151,6 @@ function aoMudarEstado(novo: EstadoDoSom, antigo: EstadoDoSom): void {
 // Os botões
 // ---------------------------------------------------------------------------
 
-const ehNome = (nome: string): nome is NomeDoSom => Object.hasOwn(FICHAS, nome);
-
-/**
- * O som de um clique na página: todo botão toca `clique`; `data-som` (no botão
- * ou em quem o contém) troca o som ou, com `nenhum`, cala. Botão desabilitado
- * não toca. Devolve `null` quando não é para soar nada.
- *
- * `alternar` sabe para que lado vai: o botão ainda mostra o estado ANTERIOR ao
- * clique (`aria-pressed`/`aria-checked`), então ligado vira "desligou". Numa
- * escolha de um entre vários (rádio, segmentado) apertar o que já está
- * escolhido não muda nada, e o som é só o do clique.
- */
-export function somDoClique(alvo: EventTarget | null): { nome: NomeDoSom; variante?: number } | null {
-  if (!(alvo instanceof Element)) return null;
-  const botao = alvo.closest('button, [role="button"], [role="radio"], [role="switch"], [role="tab"]');
-  if (!botao) return null;
-  if ((botao as HTMLButtonElement).disabled || botao.getAttribute('aria-disabled') === 'true') return null;
-  const pedido = botao.closest('[data-som]')?.getAttribute('data-som') ?? 'clique';
-  if (pedido === 'nenhum') return null;
-  const nome = ehNome(pedido) ? pedido : 'clique';
-  if (nome !== 'alternar') return { nome };
-  const marcado = (botao.getAttribute('aria-pressed') ?? botao.getAttribute('aria-checked')) === 'true';
-  if (!marcado) return { nome, variante: 1 };
-  const papel = botao.getAttribute('role');
-  const umEntreVarios =
-    papel === 'radio' || papel === 'tab' || (botao.parentElement?.querySelectorAll(':scope > [aria-pressed]').length ?? 0) > 1;
-  return umEntreVarios ? { nome: 'clique' } : { nome, variante: 0 };
-}
-
 /**
  * No `click`, e não no `pointerdown`: é o que vale como ativação no toque e no
  * teclado, não dispara em rolagem e vem uma vez só por aperto. Na captura,
@@ -210,7 +183,7 @@ export function ligarSom(): void {
 
 export function tocar(nome: NomeDoSom, opcoes?: OpcoesDoSom): void {
   const m = soando();
-  if (!m || !ehNome(nome)) return;
+  if (!m || !ehNomeDoSom(nome)) return;
   m.mesa.tocar(nome, opcoes, m.ctx.currentTime + Math.max(0, opcoes?.atraso ?? 0));
 }
 
@@ -225,22 +198,7 @@ export function vibrar(padrao: number | number[]): void {
   }
 }
 
-/**
- * O que já soou. A tela passa o quadro que ELA tem como anterior, mas o
- * retrato da sala (`room:state`) atualiza a arena sem passar por aqui — e no
- * passo em que a partida acaba ele chega ANTES do quadro, com o mesmo passo.
- * Confiando só na tela, o último quadro pareceria repetido e a explosão final
- * e a fanfarra ficariam mudas. Com memória própria, repetido é o que já soou.
- */
-let soou: { matchId: string; passo: number; endReason: MatchView['endReason']; view: MatchView } | null = null;
-/** A última grade conhecida (o servidor só a manda no quadro em que muda). */
-let gradeSabida: { matchId: string; versao: number; grade: string } | null = null;
-
-/** Esquece a partida anterior. Só os testes precisam: partida nova tem outro `matchId`. */
-export function esquecerQuadros(): void {
-  soou = null;
-  gradeSabida = null;
-}
+const memoria = criarMemoriaDosQuadros();
 
 /**
  * Os sons de um quadro da partida: o que os `eventos` dele pedem, mais o que
@@ -249,31 +207,14 @@ export function esquecerQuadros(): void {
  * chamada também com a partida de um `room:state`: o que já soou não repete.
  */
 export function somDoQuadro(v: MatchView, anterior: MatchView | null, eu: string | null): void {
-  const meu = soou !== null && soou.matchId === v.matchId ? soou : null;
-  if (meu && (v.passo < meu.passo || (v.passo === meu.passo && v.endReason === meu.endReason))) return;
-
-  // A base da comparação: o mais recente entre o que já soou e o que a tela tinha.
-  const daTela = anterior !== null && anterior.matchId === v.matchId && anterior.passo < v.passo ? anterior : null;
-  const base = daTela && (!meu || daTela.passo > meu.passo) ? daTela : (meu?.view ?? null);
-
-  // As grades dos dois lados, de onde der para saber.
-  const sabida = gradeSabida !== null && gradeSabida.matchId === v.matchId ? gradeSabida : null;
-  const gradeDe = (q: MatchView | null): string | undefined =>
-    q === null ? undefined : (q.grade ?? (sabida !== null && sabida.versao === q.gradeVersao ? sabida.grade : undefined));
-  const grade = gradeDe(v) ?? (anterior !== null && anterior.matchId === v.matchId && anterior.gradeVersao === v.gradeVersao ? anterior.grade : undefined);
-  const gradeDaBase = gradeDe(base);
-
-  soou = { matchId: v.matchId, passo: v.passo, endReason: v.endReason, view: v };
-  if (grade !== undefined && (sabida === null || sabida.versao !== v.gradeVersao)) {
-    gradeSabida = { matchId: v.matchId, versao: v.gradeVersao, grade };
-  }
-
+  const novo = memoria.receber(v, anterior);
+  if (novo === null) return;
   const m = soando();
   if (m) {
     const agora = m.ctx.currentTime;
-    for (const s of sonsDoQuadro(v, base, eu, gradeDaBase, grade)) m.mesa.tocar(s.nome, s, agora + (s.atraso ?? 0));
+    for (const s of sonsDoQuadro(v, novo.base, eu, novo.gradeDaBase, novo.grade)) m.mesa.tocar(s.nome, s, agora + (s.atraso ?? 0));
   }
-  if (v.eventos.length > 0 && houveGesto && estado().vibracao && !(meu !== null && meu.passo === v.passo)) {
+  if (!novo.repetido && v.eventos.length > 0 && houveGesto && estado().vibracao) {
     const padrao = vibracaoDoQuadro(v, eu);
     if (padrao !== null) vibrar(padrao);
   }
