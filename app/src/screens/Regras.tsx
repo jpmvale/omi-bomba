@@ -57,7 +57,7 @@ export function Regras({ aoFechar }: { aoFechar: () => void }) {
               </div>
               <div className="controle">
                 <span className="rotulo">celular</span>
-                <div className="controle-desenho" aria-hidden>
+                <div className="controle-desenho controle-desenho--toque" aria-hidden>
                   <span className="mini-direcional">
                     <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l3 4H9l3-4zM12 21l-3-4h6l-3 4zM3 12l4-3v6l-4-3zM21 12l-4 3V9l4 3z" /></svg>
                   </span>

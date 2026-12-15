@@ -9,8 +9,10 @@ import { Retrato } from './Retrato';
  * apagados e dizem "em uso".
  */
 export function EscolhaDePersonagem({
-  atual, tomados = new Set(), aoEscolher,
+  atual, tomados = new Set(), aoEscolher, tamanho = 48,
 }: {
+  /** Lado do retrato de cada opção, em px. */
+  tamanho?: number;
   atual: Personagem;
   tomados?: Set<Personagem>;
   aoEscolher: (p: Personagem) => void;
@@ -32,7 +34,7 @@ export function EscolhaDePersonagem({
             style={{ '--cor': corDoPersonagem(p) } as CSSProperties}
             onClick={() => aoEscolher(p)}
           >
-            <Retrato personagem={p} tamanho={48} apagado={tomado} />
+            <Retrato personagem={p} tamanho={tamanho} apagado={tomado} />
             <span className="personagem-nome">{NOME_DO_PERSONAGEM[p]}</span>
             {tomado && <span className="personagem-uso">em uso</span>}
           </button>

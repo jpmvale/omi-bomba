@@ -33,6 +33,8 @@
  * Ícone   `<Icone nome="…" />` (SVG, `currentColor`, traço 2 px). Nunca emoji.
  *         `.icones` agrupa botões-ícone (o `<BotaoSom>` vira quadrado lá dentro).
  * Campo   `<input>` puro; `.campo` (rótulo + campo + `.campo-dica`); `.codigo`.
+ *         O contorno é `--contorno` (3:1 contra o cartão); `--linha-forte` é
+ *         só para contorno de botão, que já tem rótulo.
  * Cartão  `.cartao` (+ `--alto`); `.chip`; `.selo` (+ `--sucesso|aviso|perigo|
  *         frio|fogo`); `.divisor`; `.vazio`; `.tecla` (+ `--larga`).
  * Escolha `<Segmentado opcoes valor aoMudar rotulo travado? />`.
@@ -41,17 +43,27 @@
  *         pintar, `corDoNome(p)` para ESCREVER (clareada até 4,5:1).
  * Diálogo `<Gaveta rotulo aoFechar>`: gaveta no celular, modal em tela larga;
  *         `Esc`, toque fora, foco preso e devolvido, saída animada. Sem
- *         `aoFechar` é bloqueio. `.gaveta--estreita|--larga`, `.gaveta-topo`.
+ *         `aoFechar` é bloqueio (sem alça). `.gaveta--estreita|--larga`,
+ *         `.gaveta-topo` (título + botão de fechar).
  * Espera  `<Carregando texto="…" />`.
  * Avisos  `avisar()`, `errar()`, `pontuou()` de `state/loja`. ONDE a pilha
  *         aparece é da tela: `.casca[data-tela='…']` define `--avisos-topo`
  *         OU `--avisos-base` (o outro fica `auto`), e `--avisos-alinha`
- *         (`center`, `flex-start`, `flex-end`). `--barra-fixa` é a altura de
- *         uma barra de ação fixa embaixo, se a tela tiver (a sala mede a dela).
- *         A tela do jogo é `data-tela='jogo'`: hoje os avisos ficam embaixo;
- *         quem refizer a tela escolhe o lugar mudando só essas variáveis.
- * Tela    a raiz de cada tela leva `.tela` (entra com um fade curto). A casca
- *         cuida das áreas seguras do aparelho via `--seg-*`.
+ *         (`center`, `flex-start`, `flex-end`) e `--avisos-entrada` (14px se
+ *         a pilha está embaixo, -14px se está em cima: de onde o aviso chega).
+ *         `--barra-fixa` é a altura de uma barra de ação fixa embaixo, se a
+ *         tela tiver (a sala mede a dela e escreve na raiz).
+ *         A tela do jogo é `data-tela='jogo'`: hoje os avisos ficam embaixo
+ *         (no canto direito em tela larga, ver `jogo.css`); quem refizer a
+ *         tela escolhe o lugar mudando só essas variáveis.
+ * Tela    a raiz de cada tela leva `.tela` (entra com um fade curto). NUNCA
+ *         anime `transform` na raiz de uma tela: isso prende todo
+ *         `position: fixed` de dentro dela (barra de ação, gaveta) à raiz, e
+ *         não mais à janela. A casca cuida das áreas seguras via `--seg-*`.
+ * Cor     texto em três níveis (`--texto`, `--texto-medio`, `--texto-fraco`);
+ *         em cima de cor cheia use o par dela (`--sobre-fogo`, `--sobre-frio`,
+ *         `--sobre-sucesso`); estado = cor + superfície tingida (`--perigo` /
+ *         `--perigo-fundo`, e o mesmo para sucesso, aviso, frio, fogo).
  */
 
 @import './estilos/tokens.css';

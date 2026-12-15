@@ -109,6 +109,14 @@ button.botao-bomba {
 
 /* Tela larga: jogo e conversa lado a lado. No celular a conversa mora numa gaveta. */
 .mesa-lateral { display: none; }
+/* Onde os avisos caem na partida. No celular, embaixo de tudo (o padrão):
+ * longe do placar, da arena e dos controles. Em tela larga, no canto de baixo
+ * da coluna da conversa, que sobra vazio — no centro eles cobriam a arena.
+ * Quem refizer a tela escolhe de novo mudando só estas variáveis. */
+@media (min-width: 900px) {
+  .casca[data-tela='jogo'] { --avisos-alinha: flex-end; }
+}
+
 @media (min-width: 900px) {
   .mesa-layout {
     display: grid;

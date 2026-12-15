@@ -20,6 +20,7 @@ import { Icone } from '../components/Icone';
 import { Marca } from '../components/Marca';
 import { Retrato } from '../components/Retrato';
 import { Segmentado } from '../components/Segmentado';
+import { useMidia } from '../components/useMidia';
 import { linkDoConvite } from '../net/sessao';
 import { avisar } from '../state/loja';
 import { CodigoEmTeclas } from './Home';
@@ -53,6 +54,10 @@ export function Lobby({
   const [dificuldade, setDificuldade] = useState<BotDifficulty>('MEDIO');
   const [trocando, setTrocando] = useState(false);
   const [menuDe, setMenuDe] = useState<string | null>(null);
+  // Em tela larga os lugares viram pedestais e o retrato cresce (a mesma
+  // medida de `.assentos` em `telas.css`: mudou lá, mude aqui).
+  const pedestais = useMidia('(min-width: 720px)');
+  const retrato = pedestais ? 84 : 52;
 
   const tomados = new Set<Personagem>(sentados.filter((p) => p.id !== eu).map((p) => p.personagem));
   const vagos = Math.max(0, LIMITS.maxPlayers - sentados.length);
@@ -149,7 +154,7 @@ export function Lobby({
               <h2 className="rotulo">na arena · <span className="num">{sentados.length}/{LIMITS.maxPlayers}</span></h2>
               {souHost && vagos > 0 && (
                 <div className="bots-nivel">
-                  <span className="fraco" id="bots-nivel">Bots</span>
+                  <span className="bots-nivel-rotulo" aria-hidden><Icone nome="robo" tamanho={18} /><span>Bots</span></span>
                   <Segmentado
                     rotulo="Dificuldade dos bots"
                     className="segmentado--compacto"
@@ -168,6 +173,7 @@ export function Lobby({
                   jogador={p}
                   souEu={p.id === eu}
                   anfitriao={p.id === sala.hostId}
+                  retrato={retrato}
                   aoTrocar={() => setTrocando(true)}
                   acao={souHost && p.id !== eu ? (
                     p.bot ? (
@@ -218,7 +224,10 @@ export function Lobby({
           </section>
 
           <section className="cartao regras-da-partida" aria-label="Regras da partida">
-            <h2 className="rotulo">regras da partida{!souHost && host ? ` · quem escolhe é ${host.nickname}` : ''}</h2>
+            <div className="regras-da-partida-titulo">
+              <h2 className="rotulo">regras da partida</h2>
+              {!souHost && host && <span className="fraco corta">quem escolhe é {host.nickname}</span>}
+            </div>
             <div className="opcao">
               <span className="opcao-icone" aria-hidden><Icone nome="trofeu" tamanho={22} /></span>
               <div className="opcao-texto">
@@ -381,8 +390,10 @@ export function Lobby({
 
 /** Um lugar ocupado: o retrato com o anel da cor, o nome, o papel e — bem claro — se está pronto. */
 function Assento({
-  jogador: p, souEu, anfitriao, aoTrocar, acao,
+  jogador: p, souEu, anfitriao, retrato, aoTrocar, acao,
 }: {
+  /** Diâmetro do retrato, em px. */
+  retrato: number;
   jogador: PublicPlayer;
   souEu: boolean;
   anfitriao: boolean;
@@ -391,7 +402,7 @@ function Assento({
 }) {
   const caiu = !p.bot && p.connection === 'DESCONECTADO';
   const avatar = (
-    <Avatar personagem={p.personagem} tamanho={52} apagado={caiu}>
+    <Avatar personagem={p.personagem} tamanho={retrato} apagado={caiu}>
       {p.pronto && <span className="avatar-marca" aria-hidden><Icone nome="check" tamanho={14} /></span>}
     </Avatar>
   );
@@ -410,9 +421,10 @@ function Assento({
       <div className="assento-texto">
         <span className="assento-nome">
           <span className="corta">{p.nickname}</span>
-          {souEu && <span className="selo selo--fogo">você</span>}
         </span>
         <span className="assento-papel">
+          {/* "você" mora na linha de baixo: a de cima é toda do apelido, que em 360 px precisa dela. */}
+          {souEu && <span className="selo selo--fogo">você</span>}
           {p.bot && <><Icone nome="robo" tamanho={14} />bot {NOME_DIFICULDADE[p.bot.difficulty]}</>}
           {!p.bot && anfitriao && <><Icone nome="coroa" tamanho={14} />anfitrião</>}
           {!p.bot && !anfitriao && caiu && <><Icone nome="semSinal" tamanho={14} />caiu</>}
