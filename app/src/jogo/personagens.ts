@@ -298,6 +298,8 @@ function boneco(
     mDx = larg - 0.02;
     mEy = mDy = 0.02 + dy + 0.02 * Math.sin(tempo / 560 + f + 1);
     bal += 0.08 * Math.sin(tempo / 700 + f);
+    // Deslizando de lado, inclina para onde vai: a cauda fica para trás.
+    if (vista === 2 && (pose.andando ?? anda > 0)) gira = 0.1;
   }
 
   const q: Quadro = { v, lod, lw, tempo, f, vista, bal, est, viva, alfa: 1 };
