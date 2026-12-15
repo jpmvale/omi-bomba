@@ -54,21 +54,31 @@ function casaDe(j: JogadorVisto): [number, number] {
 }
 
 /**
- * Os sons deste quadro. `anterior` é o último quadro que o cliente tinha (ou
- * `null`); `gradeAnterior` é a grade dele, quando o chamador a guardou à parte
- * (o servidor só manda a grade quando ela muda).
+ * Os sons deste quadro. `anterior` é o último quadro que JÁ SOOU (ou `null`);
+ * `gradeAnterior` e `grade` são as grades dos dois, quando o chamador as
+ * guardou à parte (o servidor só manda a grade no quadro em que ela muda).
  *
- * Quadro repetido ou velho devolve lista vazia; quadro sem anterior que sirva
- * só rende os próprios eventos — que são de agora —, nunca uma transição.
+ * Quadro repetido ou velho devolve lista vazia. Quadro sem anterior que sirva
+ * só rende os próprios eventos — que são de agora —, nunca uma transição. E o
+ * mesmo passo com outro desfecho (o anfitrião encerrou a partida entre dois
+ * passos) só rende a transição: os eventos dele já soaram.
  */
 export function sonsDoQuadro(
   v: MatchView,
   anterior: MatchView | null,
   eu: string | null,
   gradeAnterior: string | undefined = anterior?.grade,
+  grade: string | undefined = v.grade,
 ): SomPedido[] {
   const mesma = anterior !== null && anterior.matchId === v.matchId;
-  if (mesma && (v.passo < anterior.passo || (v.passo === anterior.passo && v.endReason === anterior.endReason))) return [];
+  // Partida já encerrada, vista pela primeira vez (recarregou na tela do fim):
+  // os eventos que ela carrega são do último passo, de minutos atrás.
+  if (!mesma) {
+    if (v.endReason !== null) return [];
+  } else if (v.passo < anterior.passo || (v.passo === anterior.passo && v.endReason === anterior.endReason)) {
+    return [];
+  }
+  const repetido = mesma && v.passo === anterior.passo;
   const antes = mesma && v.passo - anterior.passo <= SALTO_MAXIMO ? anterior : null;
 
   const sons: SomPedido[] = [];
@@ -105,7 +115,7 @@ export function sonsDoQuadro(
   let morri = false;
   let mortes = 0;
 
-  for (const e of v.eventos) {
+  for (const e of repetido ? [] : v.eventos) {
     switch (e.tipo) {
       case 'EXPLOSAO':
         explosoes += 1;
@@ -171,12 +181,12 @@ export function sonsDoQuadro(
     const mesmaRodada = antes.rodada === v.rodada;
 
     // Caixa que virou chão. Só dentro da mesma rodada: na virada a grade inteira é outra.
-    if (v.grade && gradeAnterior && mesmaRodada && v.grade !== gradeAnterior && gradeAnterior.length === v.grade.length) {
+    if (grade && gradeAnterior && mesmaRodada && grade !== gradeAnterior && gradeAnterior.length === grade.length) {
       let caixas = 0;
       let somaX = 0;
       let perto = 0;
-      for (let i = 0; i < v.grade.length; i++) {
-        if (gradeAnterior.charCodeAt(i) !== 50 || v.grade.charCodeAt(i) !== 48) continue; // '2' → '0'
+      for (let i = 0; i < grade.length; i++) {
+        if (gradeAnterior.charCodeAt(i) !== 50 || grade.charCodeAt(i) !== 48) continue; // '2' → '0'
         const x = i % LARGURA;
         caixas += 1;
         somaX += x;
