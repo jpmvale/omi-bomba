@@ -54,14 +54,16 @@ export const faseDoPasso = (cx: number, cy: number, t: number): number => (cx + 
  */
 export function olhadela(i: number, tempo: number): number {
   const periodo = 4700 + i * 370;
-  const t = (((tempo + i * 1300) % periodo) + periodo) % periodo;
+  // Sem defasagem de partida: o período de cada um já é outro, e em `tempo` 0
+  // todos têm de estar olhando para a frente.
+  const t = ((tempo % periodo) + periodo) % periodo;
   const ini = periodo - OLHADELA_MS;
   if (t < ini) return 0;
   const k = (t - ini) / OLHADELA_MS;
   // Vai depressa, fica, volta depressa.
   const forca = Math.min(1, k * 6, (1 - k) * 6);
   // O lado alterna a cada vez, sem sortear.
-  const vez = Math.floor((tempo + i * 1300) / periodo);
+  const vez = Math.floor(tempo / periodo);
   return (vez % 2 === 0 ? 1 : -1) * forca;
 }
 
@@ -86,7 +88,10 @@ export function pulo(tempo: number, defasagem: number): Pulo {
   const u = ((((tempo + defasagem) % VITORIA_MS) + VITORIA_MS) % VITORIA_MS) / VITORIA_MS;
   if (u < NO_AR) {
     const k = u / NO_AR;
-    return { alto: Math.sin(Math.PI * k), sy: 1 + 0.1 * Math.abs(Math.cos(Math.PI * k)) };
+    // Estica na saída e na chegada, mas entra e sai do esticão em ~3 quadros:
+    // 10% de escala de um quadro para o outro é tranco, não elasticidade.
+    const estica = Math.abs(Math.cos(Math.PI * k)) * Math.min(1, k * 10, (1 - k) * 10);
+    return { alto: Math.sin(Math.PI * k), sy: 1 + 0.1 * estica };
   }
   const k = (u - NO_AR) / (1 - NO_AR);
   return { alto: 0, sy: 1 - 0.17 * Math.sin(Math.PI * k) * (1 - k * 0.4) };
@@ -128,8 +133,9 @@ export function morte(progresso: number): Morte {
   }
   if (p < CHAMUSCA) {
     const k = (p - SUSTO) / (CHAMUSCA - SUSTO);
-    // Pousa do susto com um amassado que morre rápido, e fica bambo.
-    const mola = 0.13 * Math.exp(-k * 5) * Math.cos(k * 16);
+    // Pousa do susto com um amassado que morre rápido, e fica bambo. O seno
+    // parte de zero: o amassado chega em dois quadros, não de um para o outro.
+    const mola = 0.17 * Math.exp(-k * 5) * Math.sin(k * 14);
     return {
       ato: 1, k, dy: 0, sx: 1 + mola * 0.7, sy: 1 - mola,
       gira: 0.13 * Math.sin(k * Math.PI * 3) * (0.4 + 0.6 * k),

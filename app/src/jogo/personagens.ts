@@ -271,8 +271,8 @@ function boneco(
       olhos = 'susto';
       labios = 'o';
       bocaK = 1.5;
-      mEx -= 0.07 * mo.k;
-      mDx += 0.07 * mo.k;
+      mEx -= 0.035 * mo.k;
+      mDx += 0.035 * mo.k;
       mEy = mDy = 0.1 - 0.42 * Math.sin((Math.PI / 2) * mo.k) + dy;
     } else {
       olhos = mo.ato === 1 && mo.k < 0.5 ? 'tonto' : 'x';
@@ -371,24 +371,34 @@ function boneco(
   ctx.restore();
 }
 
-/** Um pé: meia-lua escura, com a ponta virada para `bico`. */
+/**
+ * Um pé: meia-lua escura, com a ponta virada para `bico`. O contorno é a mesma
+ * forma, maior, pintada por baixo: traçar custa o dobro de preencher, e são
+ * quatro ou cinco bolinhas por boneco, por quadro.
+ */
 function pe(ctx: Ctx, q: Quadro, x: number, y: number, bico: number): void {
+  const rx = 0.105 + Math.abs(bico);
   ctx.beginPath();
-  ctx.ellipse(x + bico, y, 0.105 + Math.abs(bico), 0.062, 0, 0, TAU);
-  ctx.lineWidth = q.lw * 2;
-  ctx.strokeStyle = q.v.contorno;
-  ctx.stroke();
+  ctx.ellipse(x + bico, y, rx + q.lw, 0.062 + q.lw, 0, 0, TAU);
+  ctx.fillStyle = q.v.contorno;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x + bico, y, rx, 0.062, 0, 0, TAU);
   ctx.fillStyle = q.v.pe;
   ctx.fill();
 }
 
+/** O raio da mão, em casas. */
+const MAO = 0.074;
+
 /** Uma mão: bolinha clara solta do corpo. */
 function mao(ctx: Ctx, q: Quadro, x: number, y: number): void {
   ctx.beginPath();
-  ctx.arc(x, y, 0.074, 0, TAU);
-  ctx.lineWidth = q.lw * 2;
-  ctx.strokeStyle = q.v.contorno;
-  ctx.stroke();
+  ctx.arc(x, y, MAO + q.lw, 0, TAU);
+  ctx.fillStyle = q.v.contorno;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, y, MAO, 0, TAU);
   ctx.fillStyle = q.v.mao;
   ctx.fill();
 }
