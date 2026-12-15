@@ -131,6 +131,7 @@
   --avisos-topo: auto;
   --avisos-base: calc(var(--seg-base) + var(--barra-fixa) + 12px);
   --avisos-alinha: center;
+  --avisos-entrada: 14px;   /* de onde o aviso chega: de baixo (positivo) ou de cima (negativo) */
 
   /* --- Apelidos do sistema antigo, para a tela do jogo de hoje não quebrar.
      Não use em código novo. */

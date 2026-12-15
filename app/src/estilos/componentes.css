@@ -119,6 +119,8 @@ button.grande {
   font-weight: 800;
 }
 button.bloco { width: 100%; }
+/* Os planos não têm borda de baixo, nem quando são grandes. */
+button.grande:is(.fantasma, .perigo, .icone, .texto) { --b-alt: 0px; }
 
 /* Botão que parece texto: para a ação menor da tela ("Como se joga"). */
 button.texto {
@@ -497,7 +499,7 @@ input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 700; color: var
 .aviso--ponto { --aviso-cor: var(--fogo-1); background: var(--fogo-fundo); }
 .aviso--saindo { animation: aviso-sai var(--d-2) ease-in both; }
 @keyframes aviso-entra {
-  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  from { opacity: 0; transform: translateY(var(--avisos-entrada)) scale(0.94); }
   to { opacity: 1; transform: none; }
 }
 @keyframes aviso-sai {

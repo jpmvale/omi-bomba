@@ -18,6 +18,17 @@
 .casca[data-tela='home'], .casca[data-tela='entrando'] {
   --avisos-topo: calc(var(--seg-topo) + 60px);
   --avisos-base: auto;
+  --avisos-entrada: -14px;
+}
+/* Sala em tela larga: o cabeçalho tem uma faixa livre entre a marca e os
+ * botões, e o aviso cabe nela sem cobrir nada. No celular ele fica em cima da
+ * barra de ação (o padrão de `tokens.css`). */
+@media (min-width: 720px) {
+  .casca[data-tela='sala'] {
+    --avisos-topo: calc(var(--seg-topo) + 10px);
+    --avisos-base: auto;
+    --avisos-entrada: -14px;
+  }
 }
 
 /* O fundo de noite: um clarão quente que vem de baixo (o fogo), um frio que
@@ -351,22 +362,46 @@ button.personagem:disabled { --b-fundo: transparent; --b-luz: inset 0 0 0 1.5px 
   .heroi-pontos svg { color: var(--fogo-texto); }
 }
 
+/* Monitor grande (1920×1080): a mesma composição, um degrau acima — sem isso
+ * ela vira uma ilha pequena no meio da tela. */
+@media (min-width: 1280px) and (min-height: 560px) {
+  .heroi-pontos { flex-wrap: nowrap; gap: 18px; white-space: nowrap; }
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr) 500px;
+    max-width: 1400px;
+    column-gap: 112px;
+  }
+  .home .marca { --marca: 116px; }
+  .heroi { gap: var(--e-5); }
+  .heroi-chamada { font-size: var(--t-5); }
+  .palco-nome { font-size: var(--t-7); }
+  .heroi-pontos { font-size: var(--t-3); gap: 28px; }
+  .entrada { padding: var(--e-6); gap: var(--e-5); }
+  .entrada button.personagem { padding-block: 10px; font-size: var(--t-3); }
+}
+
 /* Paisagem de celular (844×390): duas colunas baixas, sem o que é enfeite. */
 @media (min-width: 640px) and (max-height: 559px) {
   .home {
     display: grid;
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-    grid-template-areas: 'heroi topo' 'heroi entrada';
+    grid-template-areas: 'topo entrada' 'heroi entrada';
     grid-template-rows: auto 1fr;
     align-items: start;
     column-gap: var(--e-5);
-    row-gap: var(--e-2);
+    row-gap: 0;
     max-width: 900px;
-    padding-bottom: calc(var(--seg-base) + 16px);
+    padding-bottom: calc(var(--seg-base) + 8px);
   }
-  .home-topo { grid-area: topo; }
-  .heroi { grid-area: heroi; align-self: center; position: sticky; top: 16px; }
-  .entrada { grid-area: entrada; padding: var(--e-4); gap: var(--e-3); }
+  /* O topo vai para cima do herói: a coluna do formulário precisa da altura
+   * inteira para a ação principal caber em 390 px sem rolar. */
+  .home-topo { grid-area: topo; justify-content: flex-start; }
+  .heroi { grid-area: heroi; align-self: center; }
+  .entrada { grid-area: entrada; padding: 12px var(--e-4); gap: 10px; }
+  .entrada .campo { gap: 4px; }
+  .entrada button.personagem { padding-block: 2px 4px; }
   .home .marca { --marca: 44px; }
 }
 
@@ -566,8 +601,13 @@ button.assento-acao { flex: none; padding: 0 14px; }
 .barra-motivo--ok { color: var(--sucesso); font-weight: 750; }
 .barra-botoes { display: flex; align-items: flex-start; gap: var(--e-2); }
 .barra-botoes button { min-width: 0; padding-inline: 14px; }
-.barra-botoes .cresce { flex: 1 1 0; }
+/* A ação da vez ocupa o que sobra e nunca quebra de linha; a menor cede e,
+ * no celular estreito, vira duas linhas pequenas. */
+.barra-botoes .cresce { flex: 1 0 auto; white-space: nowrap; }
 .barra-botoes .barra-menor { flex: 0 1 auto; font-size: var(--t-3); }
+@media (max-width: 439px) {
+  .barra-botoes .barra-menor { padding-inline: 10px; font-size: var(--t-2); line-height: 1.15; }
+}
 button.barra-assistir { flex: none; width: 56px; min-height: 56px; padding: 0; border-radius: var(--r-lg); }
 button.barra-assistir span { display: none; }
 
@@ -589,16 +629,25 @@ button.menu-item { justify-content: flex-start; min-height: 52px; gap: var(--e-3
 /* Cinco pedestais lado a lado. O `Lobby` usa a mesma medida (720 px) para
  * escolher o tamanho do retrato: mudou aqui, mude lá. */
 @media (min-width: 720px) {
-  .sala { gap: var(--e-5); padding-inline: calc(var(--seg-esq) + 24px) calc(var(--seg-dir) + 24px); }
+  .sala {
+    gap: var(--e-5);
+    /* Em monitor alto a sala fica no meio da altura, em vez de grudada no topo. */
+    min-height: 100dvh;
+    padding-inline: calc(var(--seg-esq) + 24px) calc(var(--seg-dir) + 24px);
+  }
+  .sala-corpo { margin-block: auto; }
+  .barra-acao { padding-inline: calc(var(--seg-esq) + 24px) calc(var(--seg-dir) + 24px); }
+  .barra-acao-dentro { max-width: 1132px; }
   .assentos { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--e-3); }
   .assento {
     flex-direction: column;
-    gap: var(--e-2);
-    min-height: 196px;
-    padding: 20px 8px 14px;
+    gap: 10px;
+    min-height: 228px;
+    padding: 22px 8px 14px;
     text-align: center;
   }
-  .assento-buraco { width: 72px; height: 72px; }
+  .assento-buraco { width: 84px; height: 84px; }
+  .assento > button.icone { --b-fundo: transparent; }
   .assento-texto { flex: 0 0 auto; align-items: center; width: 100%; }
   .assento-nome { flex-wrap: wrap; justify-content: center; max-width: 100%; }
   .assento-papel { justify-content: center; text-align: center; }
@@ -620,6 +669,14 @@ button.menu-item { justify-content: flex-start; min-height: 52px; gap: var(--e-3
     max-height: 720px;
   }
   .sala-conversa .chat-lista { height: auto; flex: 1 1 0; }
+}
+
+/* Monitor grande: mais largura para os pedestais e para a conversa. */
+@media (min-width: 1600px) {
+  .sala { max-width: 1400px; }
+  .barra-acao-dentro { max-width: 1352px; }
+  .sala-corpo { grid-template-columns: minmax(0, 1fr) 400px; gap: var(--e-6); }
+  .assento { min-height: 252px; }
 }
 
 /* ---------------------------------------------------------------------------

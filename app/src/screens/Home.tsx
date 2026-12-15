@@ -34,11 +34,13 @@ export function Home({
   );
   const [codigo, setCodigo] = useState(codigoDoConvite ?? '');
 
-  // O retrato é canvas: o tamanho precisa ser número. Três degraus bastam.
+  // O retrato é canvas: o tamanho precisa ser número. Poucos degraus bastam
+  // (as consultas repetem as de `.home` em `telas.css`: mudou lá, mude aqui).
   const largo = useMidia('(min-width: 900px) and (min-height: 620px)');
   const medio = useMidia('(min-width: 600px) and (min-height: 700px)');
   const baixo = useMidia('(max-height: 700px)');
-  const tamanhoDoHeroi = largo ? 232 : medio ? 184 : baixo ? 104 : 136;
+  const enorme = useMidia('(min-width: 1600px) and (min-height: 900px)');
+  const tamanhoDoHeroi = enorme ? 296 : largo ? 232 : medio ? 184 : baixo ? 104 : 136;
 
   const apelidoOk = nickname.trim().length >= NICKNAME_MIN && nickname.trim().length <= NICKNAME_MAX;
   const codigoOk = codigo.length === ROOM_CODE_LENGTH;
@@ -116,7 +118,7 @@ export function Home({
 
         <div className="campo">
           <span className="rotulo">seu personagem</span>
-          <EscolhaDePersonagem atual={personagem} aoEscolher={setPersonagem} />
+          <EscolhaDePersonagem atual={personagem} aoEscolher={setPersonagem} tamanho={enorme ? 60 : 48} />
         </div>
 
         {codigoDoConvite ? (

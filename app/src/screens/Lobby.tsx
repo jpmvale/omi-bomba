@@ -20,6 +20,7 @@ import { Icone } from '../components/Icone';
 import { Marca } from '../components/Marca';
 import { Retrato } from '../components/Retrato';
 import { Segmentado } from '../components/Segmentado';
+import { useMidia } from '../components/useMidia';
 import { linkDoConvite } from '../net/sessao';
 import { avisar } from '../state/loja';
 import { CodigoEmTeclas } from './Home';
@@ -53,6 +54,10 @@ export function Lobby({
   const [dificuldade, setDificuldade] = useState<BotDifficulty>('MEDIO');
   const [trocando, setTrocando] = useState(false);
   const [menuDe, setMenuDe] = useState<string | null>(null);
+  // Em tela larga os lugares viram pedestais e o retrato cresce (a mesma
+  // medida de `.assentos` em `telas.css`: mudou lá, mude aqui).
+  const pedestais = useMidia('(min-width: 720px)');
+  const retrato = pedestais ? 84 : 52;
 
   const tomados = new Set<Personagem>(sentados.filter((p) => p.id !== eu).map((p) => p.personagem));
   const vagos = Math.max(0, LIMITS.maxPlayers - sentados.length);
@@ -168,6 +173,7 @@ export function Lobby({
                   jogador={p}
                   souEu={p.id === eu}
                   anfitriao={p.id === sala.hostId}
+                  retrato={retrato}
                   aoTrocar={() => setTrocando(true)}
                   acao={souHost && p.id !== eu ? (
                     p.bot ? (
@@ -381,8 +387,10 @@ export function Lobby({
 
 /** Um lugar ocupado: o retrato com o anel da cor, o nome, o papel e — bem claro — se está pronto. */
 function Assento({
-  jogador: p, souEu, anfitriao, aoTrocar, acao,
+  jogador: p, souEu, anfitriao, retrato, aoTrocar, acao,
 }: {
+  /** Diâmetro do retrato, em px. */
+  retrato: number;
   jogador: PublicPlayer;
   souEu: boolean;
   anfitriao: boolean;
@@ -391,7 +399,7 @@ function Assento({
 }) {
   const caiu = !p.bot && p.connection === 'DESCONECTADO';
   const avatar = (
-    <Avatar personagem={p.personagem} tamanho={52} apagado={caiu}>
+    <Avatar personagem={p.personagem} tamanho={retrato} apagado={caiu}>
       {p.pronto && <span className="avatar-marca" aria-hidden><Icone nome="check" tamanho={14} /></span>}
     </Avatar>
   );
