@@ -421,9 +421,10 @@ function Assento({
       <div className="assento-texto">
         <span className="assento-nome">
           <span className="corta">{p.nickname}</span>
-          {souEu && <span className="selo selo--fogo">você</span>}
         </span>
         <span className="assento-papel">
+          {/* "você" mora na linha de baixo: a de cima é toda do apelido, que em 360 px precisa dela. */}
+          {souEu && <span className="selo selo--fogo">você</span>}
           {p.bot && <><Icone nome="robo" tamanho={14} />bot {NOME_DIFICULDADE[p.bot.difficulty]}</>}
           {!p.bot && anfitriao && <><Icone nome="coroa" tamanho={14} />anfitrião</>}
           {!p.bot && !anfitriao && caiu && <><Icone nome="semSinal" tamanho={14} />caiu</>}
