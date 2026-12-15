@@ -149,7 +149,7 @@ export function Lobby({
               <h2 className="rotulo">na arena · <span className="num">{sentados.length}/{LIMITS.maxPlayers}</span></h2>
               {souHost && vagos > 0 && (
                 <div className="bots-nivel">
-                  <span className="fraco" id="bots-nivel">Bots</span>
+                  <span className="bots-nivel-rotulo" aria-hidden><Icone nome="robo" tamanho={18} /><span>Bots</span></span>
                   <Segmentado
                     rotulo="Dificuldade dos bots"
                     className="segmentado--compacto"

@@ -71,15 +71,18 @@
 /* Na partida quem manda no quadro é o canvas: o fundo fica parado e mais escuro. */
 .casca[data-tela='jogo'] .brasa, .casca[data-tela='jogo'] .atmosfera-chao { display: none; }
 
-/* Transição de tela: a que chega sobe um nada e aparece. O fundo não é
- * remontado, então nunca pisca. Com View Transitions o navegador faz a troca
- * cruzada e esta animação fica de fora (`html[data-vt]`). */
-.tela { animation: tela-entra var(--d-3) var(--curva) both; }
-@keyframes tela-entra {
-  from { opacity: 0; transform: translateY(10px) scale(0.985); }
-  to { opacity: 1; transform: none; }
-}
-html[data-vt] .tela { animation: none; }
+/* Transição de tela: a que chega aparece e sobe um nada. O fundo não é
+ * remontado, então nunca pisca. Onde há View Transitions o navegador ainda
+ * faz a troca cruzada com a tela que sai (ver `App.tsx`).
+ *
+ * A raiz da tela (`.tela`) anima SÓ a opacidade: uma animação de `transform`
+ * nela, mesmo terminada, viraria o bloco de referência de tudo que é
+ * `position: fixed` lá dentro — a barra de ação da sala parava de ser fixa e
+ * ia para o fim da página. Quem sobe são os filhos que estão no fluxo. */
+.tela { animation: tela-surge var(--d-3) linear backwards; }
+.tela > :where(header, section, form, .home-topo, .sala-corpo) { animation: tela-sobe var(--d-3) var(--curva) backwards; }
+@keyframes tela-surge { from { opacity: 0; } }
+@keyframes tela-sobe { from { transform: translateY(10px); } }
 ::view-transition-old(root) { animation: vt-sai var(--d-2) ease-in both; }
 ::view-transition-new(root) { animation: vt-entra var(--d-3) var(--curva) both; }
 @keyframes vt-sai { to { opacity: 0; transform: scale(0.985); } }
@@ -300,12 +303,12 @@ button.personagem:disabled { --b-fundo: transparent; --b-luz: inset 0 0 0 1.5px 
   .heroi { flex-direction: row; justify-content: center; gap: var(--e-4); text-align: left; }
   .heroi-texto { align-items: flex-start; order: 2; }
   .heroi-chamada { max-width: 15em; }
-  .marca { --marca: 36px; }
+  .home .marca { --marca: 36px; }
 }
 
 @media (min-width: 600px) {
   .home { max-width: 560px; justify-content: center; padding-bottom: calc(var(--seg-base) + 40px); }
-  .marca { --marca: 60px; }
+  .home .marca { --marca: 60px; }
   .heroi-chamada { font-size: var(--t-3); }
   .palco-nome { font-size: var(--t-5); }
   .entrada {
@@ -332,7 +335,7 @@ button.personagem:disabled { --b-fundo: transparent; --b-luz: inset 0 0 0 1.5px 
   .home-topo { grid-area: topo; }
   .heroi { grid-area: heroi; gap: var(--e-4); padding-bottom: 5vh; }
   .entrada { grid-area: entrada; margin-bottom: 5vh; }
-  .marca { --marca: clamp(68px, 6.4vw, 96px); }
+  .home .marca { --marca: clamp(68px, 6.4vw, 96px); }
   .heroi-chamada { font-size: var(--t-4); }
   .palco-nome { font-size: var(--t-6); }
   .heroi-pontos {
@@ -364,7 +367,7 @@ button.personagem:disabled { --b-fundo: transparent; --b-luz: inset 0 0 0 1.5px 
   .home-topo { grid-area: topo; }
   .heroi { grid-area: heroi; align-self: center; position: sticky; top: 16px; }
   .entrada { grid-area: entrada; padding: var(--e-4); gap: var(--e-3); }
-  .marca { --marca: 44px; }
+  .home .marca { --marca: 44px; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -385,8 +388,9 @@ button.personagem:disabled { --b-fundo: transparent; --b-luz: inset 0 0 0 1.5px 
     calc(var(--seg-esq) + 16px);
 }
 .sala-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); min-height: var(--toque); }
-.sala-marca { --marca: 24px; display: inline-flex; padding-left: 4px; }
-.sala-corpo { display: grid; gap: var(--e-5); }
+.sala-marca { display: inline-flex; padding-left: 4px; }
+.sala-marca .marca { --marca: 24px; }
+.sala-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-5); }
 .sala-principal { display: flex; flex-direction: column; gap: var(--e-5); min-width: 0; }
 
 /* O convite: o código em teclas de brinquedo, e o link. */
@@ -420,8 +424,14 @@ button.convite-teclas .tecla { --tecla: 42px; background: var(--texto); color: v
 .convite-acoes { display: flex; flex: 1 1 240px; flex-direction: column; gap: var(--e-2); }
 .convite-acoes button { width: 100%; }
 
-.secao-titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); min-height: var(--toque); }
-.bots-nivel { display: flex; align-items: center; gap: var(--e-2); }
+.secao-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e-3); min-height: var(--toque); }
+.bots-nivel { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
+.bots-nivel-rotulo { display: inline-flex; align-items: center; gap: 6px; color: var(--texto-fraco); font-size: var(--t-2); font-weight: 600; }
+/* Em 360 px o robô sozinho diz "bots": a palavra não cabe ao lado do título. */
+@media (max-width: 399px) {
+  .bots-nivel-rotulo span { display: none; }
+  .bots-nivel .segmentado--compacto button { padding: 0 9px; }
+}
 /* Segmentado no título de uma seção: os botões têm os 44 px do toque, mas a
  * peça não ganha moldura em volta deles. */
 .segmentado--compacto { padding: 0; }
@@ -429,7 +439,9 @@ button.convite-teclas .tecla { --tecla: 42px; background: var(--texto); color: v
 .segmentado--compacto button { padding: 0 12px; font-size: var(--t-2); }
 
 /* Os cinco lugares. No celular, linhas; em tela larga, cinco pedestais. */
-.assentos { display: grid; gap: var(--e-2); }
+/* `minmax(0, 1fr)`: sem isso a coluna cresce até caber o apelido mais comprido
+ * sem quebra, e a lista passa da tela em 360 px. */
+.assentos { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); }
 .assento {
   --cor: var(--linha-forte);
   position: relative;
@@ -694,14 +706,15 @@ button.menu-item { justify-content: flex-start; min-height: 52px; gap: var(--e-3
   background: var(--poco);
   text-align: center;
 }
-.controle-desenho { display: flex; align-items: center; justify-content: center; gap: var(--e-3); min-height: 84px; }
+.controle-desenho { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-2); min-height: 108px; }
+.controle-desenho--toque { flex-direction: row; gap: var(--e-3); }
 .controle .rotulo { color: var(--texto-medio); }
 .controle-legenda { color: var(--texto-fraco); font-size: var(--t-2); line-height: 1.35; }
 .setas { display: grid; grid-template-columns: repeat(3, auto); gap: 4px; }
 .setas .tecla { --tecla: 30px; }
 .setas .tecla:first-child { grid-column: 2; }
 .setas .tecla:nth-child(2) { grid-column: 1; }
-.controle-desenho > .tecla { --tecla: 30px; }
+.controle-desenho > .tecla { --tecla: 30px; min-width: 98px; }
 .mini-direcional {
   position: relative;
   width: 64px;
@@ -723,13 +736,15 @@ button.menu-item { justify-content: flex-start; min-height: 52px; gap: var(--e-3
 }
 
 /* Fatos curtos em três colunas: um número grande e uma frase. */
-.fatos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); }
+/* No celular dois em cima e o terceiro, que tem a frase mais comprida, deitado embaixo. */
+.fatos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); }
+.fato:last-child { grid-column: 1 / -1; }
 .fato { display: flex; flex-direction: column; gap: 2px; padding: var(--e-3); border-radius: var(--r-md); background: var(--poco); }
 .fato-numero { color: var(--fogo-texto); font-size: var(--t-5); font-weight: var(--peso-display); letter-spacing: var(--aperto-display); line-height: 1.1; }
 .fato-texto { color: var(--texto-medio); font-size: var(--t-2); line-height: 1.35; }
 
-.itens { display: grid; gap: var(--e-2); }
-.item-regra { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: var(--e-3); padding: var(--e-2) var(--e-3) var(--e-2) var(--e-2); border-radius: var(--r-md); background: var(--poco); }
+.itens { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); }
+.item-regra { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: var(--e-3); padding: var(--e-2) var(--e-3) var(--e-2) var(--e-2); border-radius: var(--r-md); background: var(--poco); }
 .item-regra canvas { border-radius: var(--r-sm); }
 .item-regra-nome { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 750; }
 .item-regra-texto { color: var(--texto-medio); font-size: var(--t-2); line-height: 1.4; }
@@ -763,6 +778,9 @@ button.menu-item { justify-content: flex-start; min-height: 52px; gap: var(--e-3
 @media (min-width: 700px) {
   .regras-topo { top: calc(-1 * var(--e-5)); margin: calc(-1 * var(--e-5)) calc(-1 * var(--e-5)) 0; padding: var(--e-5) var(--e-5) var(--e-2); }
   .itens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fatos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fato:last-child { grid-column: auto; }
+  .controle-desenho { flex-direction: row; gap: var(--e-4); min-height: 92px; }
   .regras-dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); }
 }
 
