@@ -15,7 +15,7 @@
 
 import type { Personagem } from '@omi-bomba/protocol';
 import type { Dir } from '@omi-bomba/rules';
-import { detalheDe, faseDoPasso, morte, piscando, pulo } from './boneco-anima';
+import { augeDoPulo, detalheDe, faseDoPasso, morte, olhadela, piscando, pulo } from './boneco-anima';
 import { VISUAL, paletaFantasma, paletaMaldita, paletaNormal, paletaQueimada, type Paleta } from './boneco-cores';
 import { MOLDES, ORDEM, type Boca, type Ctx, type Molde, type Quadro } from './boneco-moldes';
 
@@ -50,6 +50,16 @@ export interface Pose {
 
 const TAU = Math.PI * 2;
 const NORMAL: Pose = { tipo: 'normal' };
+
+/** Quanto cada personagem atrasa a comemoração em relação ao vizinho, em ms. */
+const DEFASAGEM_DO_PULO = 97;
+
+/**
+ * O `tempo` que rende a melhor foto parada de uma pose: na vitória, o alto do
+ * pulo (em 0 cada um estaria num ponto do ciclo, e alguns amassados no pouso).
+ */
+export const instanteDaFoto = (p: Personagem, tipo: Pose['tipo']): number =>
+  tipo === 'vitoria' ? augeDoPulo(ORDEM[p] * DEFASAGEM_DO_PULO) : 0;
 
 /** O corpo dos moldes vai até y = 0,36; encolhido, sobra chão para os pés aparecerem. */
 const ESCALA = 0.92;
@@ -208,13 +218,15 @@ function boneco(
       if (vista === 2) {
         gira = 0.05;
         bal = -0.2 + 0.05 * s;
-        mEx += 0;
       } else {
         gira = 0.075 * av;
         bal = -0.12 * av;
         mEy += 0.04 * av;
         mDy -= 0.04 * av;
       }
+    } else if (vista === 0 && lod === 2 && tipo === 'normal') {
+      // Só no retrato grande: na arena o olhar diz para onde o boneco vai.
+      ox = 0.85 * olhadela(i, tempo);
     }
     if (tipo === 'carregando') {
       // As mãos seguram a bomba por baixo (a arena a desenha em y = −0,68, raio 0,26).
@@ -231,7 +243,7 @@ function boneco(
       gira += 0.06 * Math.sin(tempo / 300 + f);
     }
   } else if (tipo === 'vitoria') {
-    const pl = pulo(tempo, i * 97);
+    const pl = pulo(tempo, i * DEFASAGEM_DO_PULO);
     dy = -0.17 * pl.alto;
     sy = pl.sy;
     sx = 2 - pl.sy;
@@ -259,8 +271,8 @@ function boneco(
       olhos = 'susto';
       labios = 'o';
       bocaK = 1.5;
-      mEx -= 0.07 * mo.k;
-      mDx += 0.07 * mo.k;
+      mEx -= 0.035 * mo.k;
+      mDx += 0.035 * mo.k;
       mEy = mDy = 0.1 - 0.42 * Math.sin((Math.PI / 2) * mo.k) + dy;
     } else {
       olhos = mo.ato === 1 && mo.k < 0.5 ? 'tonto' : 'x';
@@ -286,6 +298,8 @@ function boneco(
     mDx = larg - 0.02;
     mEy = mDy = 0.02 + dy + 0.02 * Math.sin(tempo / 560 + f + 1);
     bal += 0.08 * Math.sin(tempo / 700 + f);
+    // Deslizando de lado, inclina para onde vai: a cauda fica para trás.
+    if (vista === 2 && (pose.andando ?? anda > 0)) gira = 0.1;
   }
 
   const q: Quadro = { v, lod, lw, tempo, f, vista, bal, est, viva, alfa: 1 };
@@ -359,24 +373,34 @@ function boneco(
   ctx.restore();
 }
 
-/** Um pé: meia-lua escura, com a ponta virada para `bico`. */
+/**
+ * Um pé: meia-lua escura, com a ponta virada para `bico`. O contorno é a mesma
+ * forma, maior, pintada por baixo: traçar custa o dobro de preencher, e são
+ * quatro ou cinco bolinhas por boneco, por quadro.
+ */
 function pe(ctx: Ctx, q: Quadro, x: number, y: number, bico: number): void {
+  const rx = 0.105 + Math.abs(bico);
   ctx.beginPath();
-  ctx.ellipse(x + bico, y, 0.105 + Math.abs(bico), 0.062, 0, 0, TAU);
-  ctx.lineWidth = q.lw * 2;
-  ctx.strokeStyle = q.v.contorno;
-  ctx.stroke();
+  ctx.ellipse(x + bico, y, rx + q.lw, 0.062 + q.lw, 0, 0, TAU);
+  ctx.fillStyle = q.v.contorno;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x + bico, y, rx, 0.062, 0, 0, TAU);
   ctx.fillStyle = q.v.pe;
   ctx.fill();
 }
 
+/** O raio da mão, em casas. */
+const MAO = 0.074;
+
 /** Uma mão: bolinha clara solta do corpo. */
 function mao(ctx: Ctx, q: Quadro, x: number, y: number): void {
   ctx.beginPath();
-  ctx.arc(x, y, 0.074, 0, TAU);
-  ctx.lineWidth = q.lw * 2;
-  ctx.strokeStyle = q.v.contorno;
-  ctx.stroke();
+  ctx.arc(x, y, MAO + q.lw, 0, TAU);
+  ctx.fillStyle = q.v.contorno;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, y, MAO, 0, TAU);
   ctx.fillStyle = q.v.mao;
   ctx.fill();
 }
@@ -434,10 +458,16 @@ function corpo(ctx: Ctx, m: Molde, q: Quadro, comCauda: boolean): void {
     // O brilho de brinquedo, no ombro.
     ctx.beginPath();
     ctx.ellipse(-m.larg * 0.56, m.topo + 0.2, 0.07, 0.036, -0.7, 0, TAU);
+    if (q.lod > 1) circulo(ctx, -m.larg * 0.56 + 0.085, m.topo + 0.135, 0.02);
     ctx.fillStyle = v.luz;
     ctx.fill();
   }
   ctx.restore();
+}
+
+function circulo(ctx: Ctx, x: number, y: number, r: number): void {
+  ctx.moveTo(x + r, y);
+  ctx.arc(x, y, r, 0, TAU);
 }
 
 function rosto(
@@ -490,7 +520,8 @@ function olho(
 ): void {
   const v = q.v;
   const fio = Math.max(q.lw * 1.15, 0.036);
-  ctx.strokeStyle = v.contorno;
+  // Olho fechado é só um risco: em corpo escuro (o Carvão) risco escuro some.
+  ctx.strokeStyle = m.olhoClaro && modo !== 'normal' ? v.branco : v.contorno;
   ctx.lineWidth = fio;
   if (modo === 'fechado') {
     ctx.beginPath();
@@ -583,6 +614,7 @@ function olho(
     ctx.beginPath();
     ctx.moveTo(x - rx - q.lw * 0.6, y - ry - q.lw + h);
     ctx.lineTo(x + rx + q.lw * 0.6, y - ry - q.lw + h);
+    ctx.strokeStyle = v.contorno;
     ctx.stroke();
   }
 }

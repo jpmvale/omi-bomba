@@ -1,17 +1,25 @@
 import { useEffect, useRef } from 'react';
 import type { Personagem } from '@omi-bomba/protocol';
 import type { Dir } from '@omi-bomba/rules';
-import { desenharPersonagem, type Pose } from '../jogo/personagens';
+import { desenharPersonagem, instanteDaFoto, type Pose } from '../jogo/personagens';
 
 /**
- * Quanto do quadrado o boneco ocupa. Ele vai de 0,78 casa acima do centro
- * (a ponta do traço da cabeça) a 0,46 abaixo (a sombra): 1,24 casa de altura.
- * Comemorando ele pula e levanta os braços, e precisa de mais teto.
+ * O enquadramento de cada pose: quantas casas cabem no lado do quadrado e a
+ * quantas casas do topo fica o centro da casa do boneco.
+ *
+ * Medido, não estimado: parado, o boneco vai de 0,83 casa acima do centro (a
+ * ponta do traço da cabeça, no balanço) a 0,45 abaixo (a sombra). O fantasma
+ * flutua mais alto e tem cauda; quem comemora pula de braço erguido; quem
+ * morre leva um susto maior ainda. A escala não muda entre parado e animado:
+ * ligar `animado` não pode fazer o boneco encolher.
  */
-const CASAS_POR_QUADRO = 1.27;
-const CASAS_PULANDO = 1.46;
-const TOPO = 0.79;
-const TOPO_PULANDO = 0.97;
+const QUADRO: Record<Pose['tipo'], readonly [casas: number, topo: number]> = {
+  normal: [1.3, 0.835],
+  carregando: [1.3, 0.835],
+  fantasma: [1.42, 0.935],
+  vitoria: [1.54, 1.06],
+  morrendo: [1.62, 1.15],
+};
 
 /** Parado, a morte aparece no meio: chamuscado, de olho em X. */
 const MORTE_PARADA = 0.4;
@@ -40,9 +48,9 @@ export function Retrato({
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
 
-    const alto = pose === 'vitoria' || pose === 'carregando';
-    const t = tamanho / (alto ? CASAS_PULANDO : CASAS_POR_QUADRO);
-    const cy = tamanho * 0.012 + t * (alto ? TOPO_PULANDO : TOPO);
+    const [casas, topo] = QUADRO[pose];
+    const t = tamanho / casas;
+    const cy = t * topo;
 
     const pintar = (tempo: number): void => {
       // A densidade é lida a cada pintura: a janela pode ter mudado de monitor.
@@ -58,7 +66,9 @@ export function Retrato({
       if (pose === 'morrendo') {
         como.progresso = tempo === 0 ? MORTE_PARADA : Math.min(1, (tempo % (MORTE_MS + PAUSA_DA_MORTE_MS)) / MORTE_MS) * 0.97;
       }
-      desenharPersonagem(ctx, personagem, tamanho / 2, cy, t, olhando, 0, tempo, como);
+      // `tempo` 0 é a foto parada: cada pose tem o seu melhor instante.
+      const quando = tempo === 0 ? instanteDaFoto(personagem, pose) : tempo;
+      desenharPersonagem(ctx, personagem, tamanho / 2, cy, t, olhando, 0, quando, como);
     };
 
     const calmo = window.matchMedia('(prefers-reduced-motion: reduce)');

@@ -18,12 +18,19 @@ export interface Visual {
   contorno: string;
 }
 
+/**
+ * O corpo de todos tem pelo menos 3:1 de contraste (WCAG, o critério de
+ * elemento gráfico) contra o chão da arena, `#303b6c`. Vermelho e roxo são os
+ * matizes escuros por natureza: Brasa e Trovão estão um tom acima do que
+ * seriam sozinhos por causa disso. O Carvão não alcança sendo cinza-escuro, e
+ * resolve com um fio claro por fora (ver `Paleta.borda`).
+ */
 export const VISUAL: Record<Personagem, Visual> = {
   pavio: { corpo: '#f58d27', sombra: '#c25f0e', luz: '#ffc377', detalhe: '#ffe27a', contorno: '#451f04' },
-  brasa: { corpo: '#e8434f', sombra: '#ab2233', luz: '#ff8c8c', detalhe: '#ffae3d', contorno: '#470a13' },
+  brasa: { corpo: '#f25560', sombra: '#b32a3a', luz: '#ff9a98', detalhe: '#ffae3d', contorno: '#470a13' },
   faisca: { corpo: '#f7d73a', sombra: '#cc9c10', luz: '#fff6a8', detalhe: '#fffdf0', contorno: '#4d3800' },
   nevoa: { corpo: '#93d6ff', sombra: '#5b9fd0', luz: '#e2f5ff', detalhe: '#ffffff', contorno: '#163955' },
-  trovao: { corpo: '#9b6cf0', sombra: '#693dc2', luz: '#cdb3ff', detalhe: '#ffe14d', contorno: '#25104d' },
+  trovao: { corpo: '#a57af6', sombra: '#7046cb', luz: '#d6c2ff', detalhe: '#ffe14d', contorno: '#25104d' },
   musgo: { corpo: '#58c46c', sombra: '#2c8a44', luz: '#aef0a0', detalhe: '#c6f47e', contorno: '#0e381b' },
   coral: { corpo: '#ff7eb6', sombra: '#d24b8a', luz: '#ffc4df', detalhe: '#ff5a6e', contorno: '#4f0f30' },
   carvao: { corpo: '#5d6473', sombra: '#3a3f4c', luz: '#99a2b4', detalhe: '#ff8a3c', contorno: '#12141a' },
@@ -116,10 +123,23 @@ function tingir(p: Personagem, cor: string, k: number, kContorno: number): Palet
 export const paletaNormal = (p: Personagem): Paleta => NORMAIS[p];
 
 /** Sob a caveira: um arroxeado doentio. O matiz ainda aparece por baixo. */
-export const paletaMaldita = (p: Personagem): Paleta => tingir(p, '#8a4fd0', 0.3, 0.3);
+export const paletaMaldita = (p: Personagem): Paleta => tingir(p, '#8a4fd0', 0.22, 0.3);
 
-/** Fantasma: o matiz lavado de branco-azulado, contorno mais mole. */
-export const paletaFantasma = (p: Personagem): Paleta => tingir(p, '#eaf2ff', 0.36, 0.45);
+const fantasmas = new Map<Personagem, Paleta>();
+
+/**
+ * Fantasma: o matiz lavado de branco-azulado, contorno mais mole, e um fio de
+ * luz por fora. Ele anda sobre a muralha, que é clara e azulada: sem o fio, o
+ * Trovão e o Carvão lavados se confundem com a pedra.
+ */
+export function paletaFantasma(p: Personagem): Paleta {
+  let f = fantasmas.get(p);
+  if (f === undefined) {
+    f = { ...tingir(p, '#eaf2ff', 0.3, 0.45), borda: '#f6f9ff' };
+    fantasmas.set(p, f);
+  }
+  return f;
+}
 
 const CINZA = '#8a8492';
 const queimadas = new Map<string, Paleta>();
