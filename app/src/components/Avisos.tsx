@@ -1,33 +1,35 @@
 import type { Aviso } from '../state/loja';
+import { Icone, type NomeDoIcone } from './Icone';
 
-/** Os avisos de passagem: quem venceu a rodada, quem entrou, o que deu errado. */
+const ICONE: Record<Aviso['tipo'], NomeDoIcone> = { info: 'info', erro: 'alerta', ponto: 'trofeu' };
+
+/**
+ * Os avisos de passagem: quem venceu a rodada, quem entrou, o que deu errado.
+ *
+ * ONDE a pilha aparece não é assunto daqui: cada tela diz, pelas variáveis
+ * `--avisos-topo`/`--avisos-base`/`--avisos-alinha` (ver `tokens.css`), para o
+ * aviso nunca cair em cima do cabeçalho, do placar ou da arena.
+ *
+ * Duas regiões vivas, porque erro interrompe e o resto espera a vez: quem
+ * ouve a tela escuta "Sala cheia" na hora, e "Link copiado" quando der. As
+ * regiões não têm caixa (`display: contents`); a ordem na pilha é a de
+ * chegada (`order`), seja qual for a região.
+ */
 export function Avisos({ avisos }: { avisos: Aviso[] }) {
+  const cartao = (a: Aviso) => (
+    <div key={a.id} className={`aviso aviso--${a.tipo} ${a.saindo ? 'aviso--saindo' : ''}`} style={{ order: a.id }}>
+      <Icone nome={ICONE[a.tipo]} />
+      <span>{a.texto}</span>
+    </div>
+  );
   return (
-    <div
-      aria-live="polite"
-      style={{
-        position: 'fixed', top: 10, left: 0, right: 0, zIndex: 30,
-        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, pointerEvents: 'none',
-      }}
-    >
-      {avisos.map((a) => (
-        <div
-          key={a.id}
-          className="aviso"
-          style={{
-            maxWidth: 'calc(100% - 32px)',
-            padding: '8px 14px',
-            borderRadius: 999,
-            fontSize: 14,
-            fontWeight: 500,
-            background: a.tipo === 'erro' ? '#3a1820' : a.tipo === 'ponto' ? '#3a2d12' : 'var(--superficie-2)',
-            color: a.tipo === 'erro' ? '#ffb3bb' : a.tipo === 'ponto' ? '#ffd88a' : 'var(--texto)',
-            boxShadow: '0 6px 18px rgba(0,0,0,0.35), inset 0 0 0 1px var(--linha)',
-          }}
-        >
-          {a.texto}
-        </div>
-      ))}
+    <div className="avisos">
+      <div className="avisos-regiao" role="status" aria-live="polite">
+        {avisos.filter((a) => a.tipo !== 'erro').map(cartao)}
+      </div>
+      <div className="avisos-regiao" role="alert" aria-live="assertive">
+        {avisos.filter((a) => a.tipo === 'erro').map(cartao)}
+      </div>
     </div>
   );
 }

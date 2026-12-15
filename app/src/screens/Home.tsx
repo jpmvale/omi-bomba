@@ -55,7 +55,7 @@ export function Home({
   };
 
   return (
-    <main className="home">
+    <main className="home tela">
       <div className="home-topo icones">
         <button type="button" className="texto" onClick={aoAbrirRegras}>
           <Icone nome="ajuda" />

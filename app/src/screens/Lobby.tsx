@@ -109,7 +109,7 @@ export function Lobby({
           : 'Precisa de pelo menos uma pessoa na arena.';
 
   return (
-    <div className="sala">
+    <div className="sala tela">
       <header className="sala-topo">
         <span className="sala-marca">
           <Bomba tamanho={30} />

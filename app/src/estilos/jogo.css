@@ -12,6 +12,17 @@
  * `<Avatar>`, `<Icone>`, `<Carregando>`.
  */
 
+/* A casca da partida: a largura e o respiro que a tela antiga tinha. */
+.casca--mesa {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding:
+    calc(var(--seg-topo) + 12px)
+    calc(var(--seg-dir) + 16px)
+    calc(var(--seg-base) + 16px)
+    calc(var(--seg-esq) + 16px);
+}
+
 .arena-caixa {
   position: relative;
   display: flex;

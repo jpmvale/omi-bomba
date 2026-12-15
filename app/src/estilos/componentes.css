@@ -475,6 +475,7 @@ input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 700; color: var
   gap: var(--e-2);
   pointer-events: none;
 }
+.avisos-regiao { display: contents; }
 .aviso {
   --aviso-cor: var(--frio);
   display: flex;
