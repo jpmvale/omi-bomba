@@ -9,6 +9,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { MatchView } from '@omi-bomba/rules';
+import { alimentarEfeitos, reiniciarEfeitos } from './efeitos';
 
 export interface Quadro {
   view: MatchView;
@@ -39,6 +40,9 @@ export function receberQuadro(view: MatchView, agora = performance.now()): void 
   if (!grade) return; // sem grade nenhuma ainda: espera o retrato completo
   // Quadro velho (ou repetido) não volta o relógio.
   if (atual && atual.view.matchId === view.matchId && view.passo < atual.view.passo) return;
+  // Os efeitos nascem na chegada do quadro, não na pintura: dois quadros podem
+  // chegar entre duas pinturas, e a explosão do primeiro não pode se perder.
+  alimentarEfeitos(atual?.view ?? null, atual?.grade ?? '', view, grade, agora);
   anterior = atual;
   atual = { view, grade, chegouEm: agora };
   const r = resumo(view);
@@ -54,6 +58,7 @@ export function limparArena(): void {
   anterior = null;
   assinatura = '';
   doPlacar = null;
+  reiniciarEfeitos();
   for (const o of ouvintes) o();
 }
 

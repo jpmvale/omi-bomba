@@ -326,16 +326,6 @@ export function alimentarEfeitos(anterior: MatchView | null, gradeAntes: string,
     espalhar(6, PONTO, it.x + 0.5, it.y + 0.4, 1.6, 2.8, 2, 3.5, 320, 480, 0.05, 0.09, [cor, COR.branco], agora, 1);
   }
 
-  // Fantasma que acabou de aparecer na borda, e o que saiu dela para voltar.
-  for (const j of v.jogadores) {
-    const ja = anterior.jogadores.find((k) => k.id === j.id);
-    if (!ja) continue;
-    if (j.fantasma && !ja.fantasma) {
-      const [x, y] = [j.x, j.y];
-      void x; void y;
-    }
-  }
-
   // Fim da rodada com vencedor: confete. Um estouro na virada e uma chuva fina depois.
   if (v.fase === 'FIM_DA_RODADA' && v.vencedorDaRodada) {
     const j = v.jogadores.find((k) => k.id === v.vencedorDaRodada);
@@ -418,7 +408,7 @@ export function desenharEfeitosDoChao(ctx: Ctx, casa: number, agora: number): vo
 }
 
 /** O que passa por cima de tudo: clarão, onda, feixe, ícone subindo e as partículas. */
-export function desenharEfeitosDoAr(ctx: Ctx, casa: number, agora: number, escala: number, altura: number): void {
+export function desenharEfeitosDoAr(ctx: Ctx, casa: number, agora: number, escala: number): void {
   for (const e of efeitos) {
     const f = (agora - e.t0) / e.dur;
     if (f < 0 || f >= 1) continue;
@@ -574,5 +564,4 @@ export function desenharEfeitosDoAr(ctx: Ctx, casa: number, agora: number, escal
     }
   }
   ctx.globalAlpha = 1;
-  void altura;
 }
