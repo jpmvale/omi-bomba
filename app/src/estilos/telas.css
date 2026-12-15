@@ -226,14 +226,10 @@
   transform: translateX(-50%);
 }
 .palco-boneco { animation: boneco-chega var(--d-3) var(--curva-mola) both; }
-.palco-boneco canvas { animation: boneco-flutua 2.6s ease-in-out infinite alternate; }
+/* O boneco animado já respira e pisca por conta própria; flutuar por CSS levaria a sombra do chão junto. */
 @keyframes boneco-chega {
   from { opacity: 0; transform: translateY(14px) scale(0.8); }
   to { opacity: 1; transform: none; }
-}
-@keyframes boneco-flutua {
-  from { transform: translateY(0); }
-  to { transform: translateY(-5px); }
 }
 .palco-nome {
   font-size: var(--t-4);

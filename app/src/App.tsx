@@ -155,7 +155,9 @@ export function App() {
         const sala = msg.payload as RoomView;
         const atual = ler().sala;
         if (atual && sala.stateVersion < atual.stateVersion) break;
-        if (sala.match) receberQuadro(sala.match); else limparArena();
+        // Partida encerrada pelo anfitrião só chega por aqui: sem isto o fim ficaria mudo.
+        // O som lembra o que já tocou, então o `game:frame` do mesmo passo não repete.
+        if (sala.match) { somDoQuadro(sala.match, quadroAtual()?.view ?? null, ler().eu); receberQuadro(sala.match); } else limparArena();
         somDaSala(atual, sala);
         definir({ sala });
         break;
