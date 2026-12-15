@@ -116,10 +116,23 @@ function tingir(p: Personagem, cor: string, k: number, kContorno: number): Palet
 export const paletaNormal = (p: Personagem): Paleta => NORMAIS[p];
 
 /** Sob a caveira: um arroxeado doentio. O matiz ainda aparece por baixo. */
-export const paletaMaldita = (p: Personagem): Paleta => tingir(p, '#8a4fd0', 0.3, 0.3);
+export const paletaMaldita = (p: Personagem): Paleta => tingir(p, '#8a4fd0', 0.22, 0.3);
 
-/** Fantasma: o matiz lavado de branco-azulado, contorno mais mole. */
-export const paletaFantasma = (p: Personagem): Paleta => tingir(p, '#eaf2ff', 0.36, 0.45);
+const fantasmas = new Map<Personagem, Paleta>();
+
+/**
+ * Fantasma: o matiz lavado de branco-azulado, contorno mais mole, e um fio de
+ * luz por fora. Ele anda sobre a muralha, que é clara e azulada: sem o fio, o
+ * Trovão e o Carvão lavados se confundem com a pedra.
+ */
+export function paletaFantasma(p: Personagem): Paleta {
+  let f = fantasmas.get(p);
+  if (f === undefined) {
+    f = { ...tingir(p, '#eaf2ff', 0.3, 0.45), borda: '#f6f9ff' };
+    fantasmas.set(p, f);
+  }
+  return f;
+}
 
 const CINZA = '#8a8492';
 const queimadas = new Map<string, Paleta>();

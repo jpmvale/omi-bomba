@@ -47,6 +47,26 @@ export function piscando(i: number, tempo: number): boolean {
  */
 export const faseDoPasso = (cx: number, cy: number, t: number): number => (cx + cy) / (2 * t);
 
+/**
+ * A olhadela de quem está parado: de tempos em tempos os olhos vão a um lado e
+ * voltam. Devolve −1 (esquerda) a 1 (direita); 0 na maior parte do tempo, e em
+ * `tempo` 0, para o retrato parado olhar para quem o vê.
+ */
+export function olhadela(i: number, tempo: number): number {
+  const periodo = 4700 + i * 370;
+  const t = (((tempo + i * 1300) % periodo) + periodo) % periodo;
+  const ini = periodo - OLHADELA_MS;
+  if (t < ini) return 0;
+  const k = (t - ini) / OLHADELA_MS;
+  // Vai depressa, fica, volta depressa.
+  const forca = Math.min(1, k * 6, (1 - k) * 6);
+  // O lado alterna a cada vez, sem sortear.
+  const vez = Math.floor((tempo + i * 1300) / periodo);
+  return (vez % 2 === 0 ? 1 : -1) * forca;
+}
+
+const OLHADELA_MS = 1100;
+
 /** O corpo no ciclo da comemoração. */
 export interface Pulo {
   /** Altura do pulo, 0 no chão a 1 no alto. */
@@ -57,6 +77,9 @@ export interface Pulo {
 
 const VITORIA_MS = 780;
 const NO_AR = 0.6;
+
+/** O instante em que o pulo está no alto: é a foto parada da comemoração. */
+export const augeDoPulo = (defasagem: number): number => (VITORIA_MS * NO_AR) / 2 - defasagem;
 
 /** A comemoração: pulo, pouso amassado, de novo. */
 export function pulo(tempo: number, defasagem: number): Pulo {
