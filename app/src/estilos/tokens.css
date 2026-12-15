@@ -35,7 +35,8 @@
   --superficie-2: #1f2747;  /* o que fica em cima do cartão (chip, balão) */
   --superficie-3: #262f55;  /* realce, `:hover` de superfície */
   --linha: #2c3560;         /* divisor, contorno discreto */
-  --linha-forte: #414c82;   /* contorno de botão fantasma e de campo */
+  --linha-forte: #414c82;   /* contorno de botão fantasma (o rótulo já diz que é botão) */
+  --contorno: #5d6aa8;      /* contorno de campo de texto: 3:1 contra o cartão e contra a página */
 
   /* --- Texto, em três níveis. O mais fraco ainda passa de 4,5:1 em `--superficie-3`. */
   --texto: #f4f1ea;
@@ -63,6 +64,7 @@
   --perigo-fundo: #3a1626;
   --sucesso: #5fe39a;
   --sucesso-fundo: #10301f;
+  --sobre-sucesso: #06200f; /* texto em cima do verde cheio (o selo "pronto") */
   --aviso: #ffc94d;
   --aviso-fundo: #35280c;
 

@@ -29,6 +29,8 @@
     --avisos-base: auto;
     --avisos-entrada: -14px;
   }
+  /* Com a faixa de reconexão no topo, o aviso desce para não cobri-la. */
+  .casca[data-tela='sala']:has(.faixa-conexao) { --avisos-topo: calc(var(--seg-topo) + 44px); }
 }
 
 /* O fundo de noite: um clarão quente que vem de baixo (o fogo), um frio que
@@ -530,7 +532,7 @@ button.convite-teclas .tecla { --tecla: 42px; background: var(--texto); color: v
 }
 .assento-estado--pronto {
   background: var(--sucesso);
-  color: #06200f;
+  color: var(--sobre-sucesso);
   animation: marca-estala var(--d-3) var(--curva-mola) both;
 }
 button.assento-trocar {

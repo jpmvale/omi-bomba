@@ -80,7 +80,7 @@ export function Gaveta({
     <div className={`gaveta-fundo ${saindo ? 'gaveta-fundo--saindo' : ''}`} onClick={fechar}>
       <div
         ref={caixa}
-        className={`gaveta ${className}`}
+        className={`gaveta ${aoFechar ? '' : 'gaveta--presa'} ${className}`}
         role={alerta ? 'alertdialog' : 'dialog'}
         aria-modal="true"
         aria-label={rotulo}

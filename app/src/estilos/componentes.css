@@ -162,7 +162,7 @@ input {
   border: 0;
   border-radius: var(--r-md);
   background: var(--poco);
-  box-shadow: inset 0 0 0 1.5px var(--linha-forte), inset 0 2px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1.5px var(--contorno), inset 0 2px 4px rgba(0, 0, 0, 0.35);
   /* 16 px: abaixo disso o iOS dá zoom na página ao focar o campo. */
   font-size: 16px;
   font-weight: 600;
@@ -192,7 +192,7 @@ input.codigo {
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
-input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 700; color: var(--linha-forte); }
+input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 600; }
 
 /* ---------------------------------------------------------------------------
    Cartão, chip, selo, divisor, estado vazio
@@ -377,7 +377,7 @@ input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 700; color: var
   height: 22px;
   border-radius: 50%;
   background: var(--sucesso);
-  color: #06200f;
+  color: var(--sobre-sucesso);
   box-shadow: 0 0 0 3px var(--superficie);
   animation: marca-estala var(--d-3) var(--curva-mola) both;
 }
@@ -428,6 +428,8 @@ input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 700; color: var
   border-radius: 2px;
   background: var(--linha-forte);
 }
+/* Bloqueio (sem `aoFechar`): não desce, então não tem alça. */
+.gaveta--presa::before { display: none; }
 .gaveta-fundo--saindo { animation: fundo-sai var(--d-2) linear both; }
 .gaveta-fundo--saindo .gaveta { animation: gaveta-desce var(--d-2) ease-in both; }
 .gaveta-topo {

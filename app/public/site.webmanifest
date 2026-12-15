@@ -4,8 +4,8 @@
   "description": "Bombas, caixas e amigos no navegador. Salas de até 5 pessoas.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#080b14",
-  "theme_color": "#080b14",
+  "background_color": "#0b0f1f",
+  "theme_color": "#0b0f1f",
   "lang": "pt-BR",
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
