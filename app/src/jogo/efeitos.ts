@@ -207,7 +207,7 @@ export function alimentarEfeitos(anterior: MatchView | null, gradeAntes: string,
         const n = explosoes <= 3 ? 7 : 3;
         espalhar(n, FAISCA, x, y, 3.2, 6.5, 5, 3.2, 260, 480, 0.06, 0.11, [COR.fogoClaro, COR.fogoNucleo, COR.fogoMeio], agora, 1.2);
         // A fumaça só sobe quando o fogo está apagando: por cima do núcleo aceso ela é sujeira.
-        if (explosoes <= 3) espalhar(3, FUMACA, x, y, 0.5, 1.2, -0.6, 2, 600, 900, 0.2, 0.3, COR.fumaca, agora + FOGO_MS * 0.8, 0.5);
+        if (explosoes <= 3) espalhar(3, FUMACA, x, y, 0.5, 1.2, -0.6, 2, 600, 900, 0.2, 0.3, COR.fumaca, agora + FOGO_MS * 0.95, 0.5);
         break;
       }
       case 'FECHOU': {
@@ -277,7 +277,7 @@ export function alimentarEfeitos(anterior: MatchView | null, gradeAntes: string,
       const y = Math.floor(i / LARGURA) + 0.5;
       quebradas += 1;
       espalhar(quebradas <= 6 ? 7 : 4, LASCA, x, y - 0.1, 1.8, 4.2, 9, 1.6, 420, 640, 0.13, 0.24, LASCAS, agora, 2.4, 14);
-      if (quebradas <= 6) espalhar(2, FUMACA, x, y, 0.3, 0.8, -0.5, 2, 420, 600, 0.2, 0.28, COR.poeira, agora + FOGO_MS * 0.7, 0.3);
+      if (quebradas <= 6) espalhar(2, FUMACA, x, y, 0.3, 0.8, -0.5, 2, 420, 600, 0.2, 0.28, COR.poeira, agora + FOGO_MS * 0.95, 0.3);
     }
   }
 
@@ -297,7 +297,7 @@ export function alimentarEfeitos(anterior: MatchView | null, gradeAntes: string,
     if (b.deslize) {
       const [dx, dy] = DELTA[b.deslize.dir];
       const f = b.deslize.progresso / UNIDADE;
-      soltar(FUMACA, b.x + 0.5 + dx * (f - 0.3), b.y + 0.82 + dy * (f - 0.3), -dx * 0.5, -dy * 0.5 - 0.3, 0, 3, 300, entre(0.09, 0.14), COR.poeira, agora);
+      soltar(FUMACA, b.x + 0.5 + dx * (f - 0.3), b.y + 0.82 + dy * (f - 0.3), -dx * 0.5, -dy * 0.5 - 0.3, 0, 3, 260, entre(0.06, 0.09), COR.poeira, agora);
     }
   }
   if (bombas.size > v.bombas.length) {
