@@ -20,7 +20,8 @@ export interface AlvoDoClique {
 /** O que conta como botão: o elemento, e os papéis que as telas usam em escolhas. */
 export const SELETOR_DE_BOTAO = 'button, [role="button"], [role="radio"], [role="switch"], [role="tab"]';
 
-export const ehNomeDoSom = (nome: string): nome is NomeDoSom => Object.hasOwn(FICHAS, nome);
+/** `hasOwnProperty` e não `in`: `data-som="toString"` não é som. (E não `Object.hasOwn`, que Safari antigo não tem.) */
+export const ehNomeDoSom = (nome: string): nome is NomeDoSom => Object.prototype.hasOwnProperty.call(FICHAS, nome);
 
 /**
  * O som de um clique na página: todo botão toca `clique`; `data-som` (no botão

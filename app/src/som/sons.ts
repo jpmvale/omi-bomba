@@ -93,24 +93,29 @@ function fixosDe(c: BaseAudioContext): Fixos {
   return f;
 }
 
-/** Deixa o ruído pronto antes do primeiro som (a primeira explosão não paga a conta). */
+/**
+ * Deixa pronto, antes do primeiro som, o que se cria uma vez (o ruído, os dois
+ * timbres): a primeira explosão não paga essa conta no meio de um quadro.
+ */
 export function prepararSons(c: BaseAudioContext): void {
-  fixosDe(c);
+  const f = fixosDe(c);
+  onda(c, f, 'redonda');
+  onda(c, f, 'oca');
 }
 
-function vestir(k: Kit, osc: OscillatorNode, onda: Onda): void {
-  if (onda === 'sine' || onda === 'triangle') {
-    osc.type = onda;
-    return;
-  }
-  const f = fixosDe(k.c);
-  let w = f.ondas[onda];
+function onda(c: BaseAudioContext, f: Fixos, nome: 'redonda' | 'oca'): PeriodicWave {
+  let w = f.ondas[nome];
   if (!w) {
-    const h = HARMONICOS[onda];
-    w = k.c.createPeriodicWave(new Float32Array(h.length), new Float32Array(h));
-    f.ondas[onda] = w;
+    const h = HARMONICOS[nome];
+    w = c.createPeriodicWave(new Float32Array(h.length), new Float32Array(h));
+    f.ondas[nome] = w;
   }
-  osc.setPeriodicWave(w);
+  return w;
+}
+
+function vestir(k: Kit, osc: OscillatorNode, o: Onda): void {
+  if (o === 'sine' || o === 'triangle') osc.type = o;
+  else osc.setPeriodicWave(onda(k.c, fixosDe(k.c), o));
 }
 
 /** Saturação suave (tanh): dá ao grave da explosão harmônicos que um alto-falante de celular toca. */
