@@ -490,7 +490,7 @@ const coral: Molde = {
 // --- Carvão: uma pedra facetada, com uma brasa ainda acesa no topo ---
 
 const C_CARVAO = [-0.2, -0.42, 0.17, -0.43, 0.39, -0.23, 0.41, 0.1, 0.29, 0.36, -0.29, 0.36, -0.42, 0.08, -0.37, -0.25] as const;
-const LASCA = [-0.11, 0.05, -0.04, -0.14, 0.07, -0.1, 0.13, 0.05] as const;
+const LASCA = [-0.15, 0.06, -0.06, -0.19, 0.09, -0.13, 0.17, 0.06] as const;
 
 const carvao: Molde = {
   larg: 0.38, topo: -0.41, olho: [0.13, -0.08, 0.078, 0.08],
@@ -504,9 +504,9 @@ const carvao: Molde = {
     pintar(ctx, q, q.viva > 0.5 ? (pulso > 0.5 ? '#ffb04a' : q.v.detalhe) : q.v.sombra);
     if (q.viva > 0.5) {
       ctx.beginPath();
-      ctx.moveTo(-0.04, 0.02);
-      ctx.lineTo(0, -0.08);
-      ctx.lineTo(0.06, 0.02);
+      ctx.moveTo(-0.07, 0.03);
+      ctx.lineTo(-0.01, -0.11);
+      ctx.lineTo(0.09, 0.03);
       ctx.closePath();
       ctx.fillStyle = pulso > 0.5 ? '#ffe27a' : '#ffb04a';
       ctx.fill();
@@ -517,8 +517,8 @@ const carvao: Molde = {
       const a = (q.tempo / 1500 + i / 2 + q.f) % 1;
       ctx.globalAlpha = q.alfa * (1 - a) * 0.75;
       ctx.beginPath();
-      circulo(ctx, 0.02 + 0.05 * Math.sin(a * 6 + i * 2), -0.2 - 0.16 * a, 0.05 * (1 - 0.4 * a));
-      ctx.fillStyle = '#b9c0cd';
+      circulo(ctx, 0.02 + 0.05 * Math.sin(a * 6 + i * 2), -0.25 - 0.14 * a, 0.055 * (1 - 0.4 * a));
+      ctx.fillStyle = '#d5dae4';
       ctx.fill();
     }
     ctx.globalAlpha = q.alfa;
