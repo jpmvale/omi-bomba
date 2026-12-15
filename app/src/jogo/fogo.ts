@@ -137,7 +137,7 @@ const em = (chamas: readonly ChamaVista[]) => (x: number, y: number): ChamaVista
 };
 
 /** Todo o fogo do quadro. `escala` é pixels do aparelho por pixel CSS (para o carimbo da luz). */
-export function desenharFogo(ctx: Ctx, chamas: readonly ChamaVista[], casa: number, passoAgora: number, agora: number, calmo = false): void {
+export function desenharFogo(ctx: Ctx, chamas: readonly ChamaVista[], casa: number, passoAgora: number, agora: number, calmo = false, escala = 1): void {
   if (chamas.length === 0) return;
   indice.fill(-1);
   for (let i = 0; i < chamas.length; i++) {
@@ -152,24 +152,29 @@ export function desenharFogo(ctx: Ctx, chamas: readonly ChamaVista[], casa: numb
   // Quem pediu menos movimento vê o fogo parado: mesma forma, sem ondular.
   const t = calmo ? 0 : agora;
 
-  // A luz no chão em volta: um halo por casa, somado. Barato (carimbo pequeno
-  // esticado) e é o que faz o fogo iluminar a cena em vez de ser um adesivo.
-  const luz = carimbo('luz-do-fogo', 64, 64, (c) => {
-    const g = c.createRadialGradient(32, 32, 2, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255, 170, 60, 0.55)');
-    g.addColorStop(0.45, 'rgba(255, 110, 30, 0.2)');
-    g.addColorStop(1, 'rgba(255, 80, 20, 0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 64, 64);
-  });
+  // A luz no chão em volta: halos somados. É o que faz o fogo iluminar a cena
+  // em vez de ser um adesivo. O carimbo nasce no tamanho exato em pixels do
+  // aparelho e cai em pixel inteiro: sem reamostrar, somar um halo é quase
+  // cópia de memória (esticar um carimbo pequeno era metade do custo do quadro).
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < chamas.length; i++) {
     const c = chamas[i]!;
     if (!viva(c, i)) continue;
+    // Nos braços, uma casa sim, outra não: os halos se sobrepõem tanto que a luz fica igual.
+    if (c.forma !== 'CENTRO' && !c.ponta && (c.x + c.y) % 2 === 1) continue;
     const e = forca[c.y * LARGURA + c.x]!;
-    const lado = casa * (c.forma === 'CENTRO' ? 3.1 : 2.3);
-    ctx.globalAlpha = Math.min(1, 0.55 * e);
-    ctx.drawImage(luz, (c.x + 0.5) * casa - lado / 2, (c.y + 0.5) * casa - lado / 2, lado, lado);
+    const px = Math.max(8, Math.round(casa * (c.forma === 'CENTRO' ? 3.1 : 2.5) * escala));
+    const luz = carimbo(`luz-do-fogo:${px}`, px, px, (k) => {
+      const g = k.createRadialGradient(px / 2, px / 2, px * 0.03, px / 2, px / 2, px / 2);
+      g.addColorStop(0, 'rgba(255, 170, 60, 0.55)');
+      g.addColorStop(0.45, 'rgba(255, 110, 30, 0.2)');
+      g.addColorStop(1, 'rgba(255, 80, 20, 0)');
+      k.fillStyle = g;
+      k.fillRect(0, 0, px, px);
+    });
+    const lado = px / escala;
+    ctx.globalAlpha = Math.min(1, 0.6 * e);
+    ctx.drawImage(luz, Math.round(((c.x + 0.5) * casa - lado / 2) * escala) / escala, Math.round(((c.y + 0.5) * casa - lado / 2) * escala) / escala, lado, lado);
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';

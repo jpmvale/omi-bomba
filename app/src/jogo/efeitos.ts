@@ -198,11 +198,12 @@ export function alimentarEfeitos(anterior: MatchView | null, gradeAntes: string,
         const y = e.y + 0.5;
         const alcance = anterior.bombas.find((b) => b.x === e.x && b.y === e.y)?.alcance ?? 2;
         explosoes += 1;
-        efeito('clarao', x, y, agora, 180, 1 + alcance * 0.06);
-        efeito('onda', x, y, agora, 360, 1 + alcance * 0.22);
+        // Numa corrente, só as primeiras ganham clarão e onda: as outras já nascem dentro do fogo,
+        // e vinte clarões somados custam caro para ninguém ver.
+        if (explosoes <= 4) efeito('clarao', x, y, agora, 180, 1 + alcance * 0.06);
+        if (explosoes <= 6) efeito('onda', x, y, agora, 360, 1 + alcance * 0.22);
         efeito('marca', x, y, agora, 2600);
         tremer(agora, 300, 0.05 + 0.012 * Math.min(6, alcance - 2));
-        // Numa corrente, só as três primeiras soltam o punhado inteiro: o resto já está coberto de fogo.
         const n = explosoes <= 3 ? 7 : 3;
         espalhar(n, FAISCA, x, y, 3.2, 6.5, 5, 3.2, 260, 480, 0.06, 0.11, [COR.fogoClaro, COR.fogoNucleo, COR.fogoMeio], agora, 1.2);
         // A fumaça só sobe quando o fogo está apagando: por cima do núcleo aceso ela é sujeira.

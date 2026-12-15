@@ -288,7 +288,7 @@ export function desenharArena(
     desenharBomba(ctx, cx, cy + casa * 0.04, casa, falta, agora, { nasceuHa: idade.nasceuHa, pousouHa: idade.pousouHa, semente: b.id, congelada: parado }, escala);
   }
 
-  desenharFogo(ctx, v.chamas, casa, passoAgora, agora, calmo);
+  desenharFogo(ctx, v.chamas, casa, passoAgora, agora, calmo, escala);
 
   // --- Bonecos --------------------------------------------------------------
   for (const b of bonecos) {
