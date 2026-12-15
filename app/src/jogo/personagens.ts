@@ -1,43 +1,28 @@
 /**
  * Os personagens, desenhados em código.
  *
- * Nada de imagem: cada um é um corpo redondo com pés, olhos que seguem a
- * direção em que anda e um traço próprio na cabeça. Desenhar em vez de
- * carregar arquivo deixa o bundle leve, escala sem serrilhar em qualquer
- * tamanho de casa e não abre a CSP para nada.
+ * Nada de imagem: desenhar em vez de carregar arquivo deixa o bundle leve,
+ * escala sem serrilhar de 22 a 200 px e não abre a CSP para nada.
  *
- * A cor do corpo é a identidade na arena — por isso as oito são bem
- * diferentes entre si, e o traço na cabeça ajuda quem não distingue cor.
+ * Aqui vive o ESQUELETO, que é o mesmo para os oito: sombra, pés, corpo em
+ * três tons, rosto, mãos e as poses. O que cada um tem de seu (silhueta, traço
+ * da cabeça, marcas das costas) está em `boneco-moldes.ts`; as cores em
+ * `boneco-cores.ts`; as contas de movimento em `boneco-anima.ts`.
+ *
+ * Nenhum estado por jogador: tudo é função do que chega por parâmetro. O mesmo
+ * desenho serve aos cinco da arena e aos retratos das telas.
  */
 
 import type { Personagem } from '@omi-bomba/protocol';
 import type { Dir } from '@omi-bomba/rules';
+import { detalheDe, faseDoPasso, morte, piscando, pulo } from './boneco-anima';
+import { VISUAL, paletaFantasma, paletaMaldita, paletaNormal, paletaQueimada, type Paleta } from './boneco-cores';
+import { MOLDES, ORDEM, type Boca, type Ctx, type Molde, type Quadro } from './boneco-moldes';
 
-interface Visual {
-  corpo: string;
-  sombra: string;
-  detalhe: string;
-}
+export { VISUAL };
 
-export const VISUAL: Record<Personagem, Visual> = {
-  pavio: { corpo: '#f28c28', sombra: '#b85e10', detalhe: '#ffd66b' },
-  brasa: { corpo: '#e8434f', sombra: '#a8232e', detalhe: '#ffb347' },
-  faisca: { corpo: '#f5d63d', sombra: '#b89a12', detalhe: '#ffffff' },
-  nevoa: { corpo: '#8fd3ff', sombra: '#4f97c4', detalhe: '#ffffff' },
-  trovao: { corpo: '#9b6cf0', sombra: '#6a3fc0', detalhe: '#f5e9ff' },
-  musgo: { corpo: '#55c46a', sombra: '#2f8a43', detalhe: '#b6f28a' },
-  coral: { corpo: '#ff7eb6', sombra: '#c94c86', detalhe: '#fff0f7' },
-  carvao: { corpo: '#59606e', sombra: '#353a45', detalhe: '#e0e4ec' },
-};
-
+/** A cor de identidade: o anel do avatar, o placar, o nome no chat. */
 export const corDoPersonagem = (p: Personagem): string => VISUAL[p].corpo;
-
-const OLHAR: Record<Dir, [number, number]> = {
-  CIMA: [0, -1],
-  BAIXO: [0, 1],
-  ESQUERDA: [-1, 0],
-  DIREITA: [1, 0],
-};
 
 /**
  * A pose do personagem. Quem desenha a arena diz o que está acontecendo; como
@@ -45,7 +30,7 @@ const OLHAR: Record<Dir, [number, number]> = {
  */
 export interface Pose {
   /**
-   * `normal`: parado ou andando (conforme `anda`). `carregando`: braços para
+   * `normal`: parado ou andando (conforme `andando`). `carregando`: braços para
    * cima, com uma bomba na cabeça. `vitoria`: comemorando. `morrendo`: a
    * animação de quem foi pego, de `progresso` 0 a 1. `fantasma`: na borda.
    */
@@ -56,11 +41,38 @@ export interface Pose {
   andando?: boolean;
   /** Com a caveira: o personagem mostra que está amaldiçoado. */
   amaldicoado?: boolean;
+  /**
+   * A fase do passo, em voltas (uma volta são dois passos). Sem isto ela sai
+   * da posição na arena; quem desenha fora dela (retrato, galeria) informa.
+   */
+  passo?: number;
 }
 
+const TAU = Math.PI * 2;
+const NORMAL: Pose = { tipo: 'normal' };
+
+/** O corpo dos moldes vai até y = 0,36; encolhido, sobra chão para os pés aparecerem. */
+const ESCALA = 0.92;
+const BASE_DO_MOLDE = 0.36;
+const BASE = 0.305;
+/** Onde os pés pisam (o combinado com a arena é 0,38: é a sola). */
+const CHAO = 0.335;
+
+/** O que a camada cobre em volta do centro da casa, em casas. */
+const CAMADA_X = 0.8;
+const CAMADA_CIMA = 1.25;
+const CAMADA_BAIXO = 0.6;
+
+type Olhos = 'normal' | 'fechado' | 'feliz' | 'susto' | 'x' | 'tonto' | 'oco';
+type Labios = Boca | 'onda';
+
 /**
- * Desenha o personagem com o centro em (cx, cy) e `t` de tamanho (a casa).
- * `anda` (0..1) balança os pés; `tempo` em ms anima o detalhe da cabeça.
+ * Desenha o personagem com o centro da casa em (cx, cy) e `t` de lado.
+ *
+ * Ocupa x em cx ± 0,48·t e y de cy − 0,78·t (ponta do traço da cabeça) a
+ * cy + 0,46·t (sombra); a sola dos pés fica em cy + 0,38·t. `tempo` (ms) move
+ * tudo que vive sozinho; `anda` só serve de pista de que há movimento quando a
+ * pose não diz (`pose.andando`).
  */
 export function desenharPersonagem(
   ctx: CanvasRenderingContext2D,
@@ -71,187 +83,554 @@ export function desenharPersonagem(
   olhando: Dir = 'BAIXO',
   anda = 0,
   tempo = 0,
-  _pose: Pose = { tipo: 'normal' },
+  pose: Pose = NORMAL,
 ): void {
-  const v = VISUAL[p];
-  const r = t * 0.34;
-  const corpoY = cy + t * 0.04;
+  let alfa = 1;
+  if (pose.tipo === 'fantasma') alfa = 0.8;
+  else if (pose.tipo === 'morrendo') {
+    const pr = pose.progresso ?? 0;
+    // Em 1 não sobra nada: nem corpo, nem sombra.
+    if (pr >= 1) return;
+    alfa = morte(pr).alfa;
+  }
+  if (alfa >= 1) {
+    boneco(ctx, p, cx, cy, t, olhando, anda, tempo, pose);
+    return;
+  }
+  if (alfa <= 0.01) return;
+  emCamada(ctx, cx, cy, t, alfa, (c, x, y) => boneco(c, p, x, y, t, olhando, anda, tempo, pose));
+}
 
-  // Sombra no chão
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.beginPath();
-  ctx.ellipse(cx, cy + t * 0.38, r * 0.9, r * 0.28, 0, 0, Math.PI * 2);
-  ctx.fill();
+let tela: HTMLCanvasElement | null = null;
 
-  // Pés
-  const passo = Math.sin(anda * Math.PI * 2) * t * 0.06;
-  ctx.fillStyle = v.sombra;
-  for (const lado of [-1, 1]) {
+/**
+ * Translúcido de verdade: o boneco é feito de formas empilhadas, e baixar o
+ * alfa de cada uma deixaria ver as de baixo através das de cima (o corpo tem
+ * três camadas; somadas, ficaria quase opaco). Então ele é desenhado inteiro
+ * numa tela à parte e carimbado de uma vez. Só fantasma e o fim da morte
+ * passam por aqui: no máximo uns quatro por quadro.
+ */
+function emCamada(
+  ctx: Ctx, cx: number, cy: number, t: number, alfa: number,
+  desenhar: (c: Ctx, x: number, y: number) => void,
+): void {
+  const m = ctx.getTransform();
+  const esc = Math.hypot(m.a, m.b) || 1;
+  const larg = Math.ceil(CAMADA_X * 2 * t * esc) + 2;
+  const alt = Math.ceil((CAMADA_CIMA + CAMADA_BAIXO) * t * esc) + 2;
+  tela ??= document.createElement('canvas');
+  // Só cresce: redimensionar a cada quadro realoca a tela.
+  if (tela.width < larg) tela.width = larg;
+  if (tela.height < alt) tela.height = alt;
+  const c = tela.getContext('2d');
+  if (!c) return;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, larg, alt);
+  // O canto da camada cai num pixel inteiro do destino, para o carimbo não borrar.
+  const reto = m.b === 0 && m.c === 0;
+  const x0 = reto ? (Math.round(m.a * (cx - CAMADA_X * t) + m.e) - m.e) / m.a : cx - CAMADA_X * t;
+  const y0 = reto ? (Math.round(m.d * (cy - CAMADA_CIMA * t) + m.f) - m.f) / m.d : cy - CAMADA_CIMA * t;
+  c.setTransform(esc, 0, 0, esc, 0, 0);
+  desenhar(c, cx - x0, cy - y0);
+  const antes = ctx.globalAlpha;
+  ctx.globalAlpha = antes * alfa;
+  ctx.drawImage(tela, 0, 0, larg, alt, x0, y0, larg / esc, alt / esc);
+  ctx.globalAlpha = antes;
+}
+
+function boneco(
+  ctx: Ctx, p: Personagem, cx: number, cy: number, t: number,
+  olhando: Dir, anda: number, tempo: number, pose: Pose,
+): void {
+  const m = MOLDES[p];
+  const i = ORDEM[p];
+  const f = i * 0.9;
+  const tipo = pose.tipo;
+  const lod = detalheDe(t);
+  // O contorno nunca tem menos de ~1 px: é ele que segura a silhueta na casa de 24.
+  const lw = Math.max(0.03, 1.05 / t);
+
+  // Morrer e comemorar são sempre de frente: a graça está no rosto.
+  const deFrente = tipo === 'morrendo' || tipo === 'vitoria';
+  const vista: 0 | 1 | 2 = deFrente || olhando === 'BAIXO' ? 0 : olhando === 'CIMA' ? 1 : 2;
+  const lado = !deFrente && olhando === 'ESQUERDA' ? -1 : 1;
+  const maldito = pose.amaldicoado === true && tipo !== 'morrendo';
+
+  let v: Paleta = maldito ? paletaMaldita(p) : paletaNormal(p);
+  // O corpo: sobe/desce, amassa, inclina.
+  let dy = 0;
+  let sx = 1;
+  let sy = 1;
+  let gira = 0;
+  // O traço da cabeça.
+  let bal = vista === 2 ? -0.1 : 0;
+  let est = 1;
+  let viva = 1;
+  // O rosto.
+  let olhos: Olhos = piscando(i, tempo) ? 'fechado' : 'normal';
+  let labios: Labios = m.boca;
+  let bocaK = 1;
+  let ox = vista === 2 ? 0.7 : 0;
+  let oy = 0;
+  // Pés: quanto cada um está no ar (0..1) e quanto avançou (−1..1).
+  let temPes = true;
+  let arE = 0;
+  let arD = 0;
+  let av = 0;
+  let pesY = 0;
+  // Mãos, em casas a partir do centro (antes do espelho da vista de lado).
+  const larg = m.larg * ESCALA;
+  let mEx = -(larg + 0.035);
+  let mEy = 0.1;
+  let mDx = larg + 0.035;
+  let mDy = 0.1;
+  let sombra = 1;
+
+  const respira = Math.sin(tempo / 520 + f);
+  const andando = (pose.andando ?? anda > 0) && (tipo === 'normal' || tipo === 'carregando');
+
+  if (tipo === 'normal' || tipo === 'carregando') {
+    sy = 1 + 0.022 * respira;
+    sx = 1 - 0.012 * respira;
+    mEy += 0.012 * respira;
+    mDy += 0.012 * respira;
+    if (andando) {
+      // Quem anda para a esquerda ou para cima vê a posição diminuir: a fase
+      // roda ao contrário, e o pé que estava no ar andaria para trás.
+      const sinal = olhando === 'ESQUERDA' || olhando === 'CIMA' ? -1 : 1;
+      const th = TAU * (pose.passo ?? faseDoPasso(cx, cy, t)) * sinal;
+      const s = Math.sin(th);
+      arE = Math.max(0, -s);
+      arD = Math.max(0, s);
+      av = Math.cos(th);
+      // O corpo sobe no meio de cada passo e gingando de um pé para o outro.
+      dy -= 0.035 * Math.abs(s);
+      if (vista === 2) {
+        gira = 0.05;
+        bal = -0.2 + 0.05 * s;
+        mEx += 0;
+      } else {
+        gira = 0.075 * av;
+        bal = -0.12 * av;
+        mEy += 0.04 * av;
+        mDy -= 0.04 * av;
+      }
+    }
+    if (tipo === 'carregando') {
+      // As mãos seguram a bomba por baixo (a arena a desenha em y = −0,68, raio 0,26).
+      mEx = -0.255;
+      mDx = 0.255;
+      mEy = mDy = -0.535 - dy;
+      est = 0.5;
+      oy = -0.75;
+      sy *= 0.97;
+    }
+    if (maldito) {
+      olhos = 'tonto';
+      labios = 'onda';
+      gira += 0.06 * Math.sin(tempo / 300 + f);
+    }
+  } else if (tipo === 'vitoria') {
+    const pl = pulo(tempo, i * 97);
+    dy = -0.17 * pl.alto;
+    sy = pl.sy;
+    sx = 2 - pl.sy;
+    pesY = dy * 0.82;
+    sombra = 1 - 0.35 * pl.alto;
+    olhos = 'feliz';
+    labios = 'aberta';
+    bocaK = 1.25;
+    // Braços para o alto, abanando.
+    const abana = Math.sin(tempo / 90 + f) * 0.03;
+    mEx = -(larg + 0.07) + abana;
+    mDx = larg + 0.07 + abana;
+    mEy = mDy = -0.2 + dy * 1.15;
+    bal = 0.25 * Math.sin(tempo / 130 + f);
+  } else if (tipo === 'morrendo') {
+    const mo = morte(pose.progresso ?? 0);
+    dy = mo.dy;
+    sx = mo.sx;
+    sy = mo.sy;
+    gira = mo.gira;
+    viva = 1 - mo.queimado;
+    v = paletaQueimada(p, mo.queimado);
+    pesY = mo.dy * 0.6;
+    if (mo.ato === 0) {
+      olhos = 'susto';
+      labios = 'o';
+      bocaK = 1.5;
+      mEx -= 0.07 * mo.k;
+      mDx += 0.07 * mo.k;
+      mEy = mDy = 0.1 - 0.42 * Math.sin((Math.PI / 2) * mo.k) + dy;
+    } else {
+      olhos = mo.ato === 1 && mo.k < 0.5 ? 'tonto' : 'x';
+      labios = 'onda';
+      const cai = mo.ato === 1 ? mo.k : 1;
+      mEy = mDy = 0.1 - 0.42 * (1 - cai) * (1 - cai) + (mo.ato > 1 ? 0.2 * (mo.ato === 2 ? mo.k : 1) : 0);
+      mEx = -(larg * sx + 0.07);
+      mDx = larg * sx + 0.07;
+      bal = mo.gira * 2;
+      est = Math.max(0.35, 1 - mo.queimado * 0.35 - (mo.ato === 2 ? 0.3 * mo.k : mo.ato === 3 ? 0.3 : 0));
+    }
+    sombra = mo.ato === 0 ? 1 - 0.3 * Math.sin(Math.PI * mo.k) : 1;
+  } else {
+    // Fantasma: flutua, sem pés nem sombra, de olho fundo.
+    v = paletaFantasma(p);
+    dy = -0.085 + 0.035 * Math.sin(tempo / 560 + f);
+    sy = 1 + 0.02 * respira;
+    temPes = false;
+    sombra = 0;
+    olhos = olhos === 'fechado' ? 'fechado' : 'oco';
+    labios = 'o';
+    mEx = -(larg - 0.02);
+    mDx = larg - 0.02;
+    mEy = mDy = 0.02 + dy + 0.02 * Math.sin(tempo / 560 + f + 1);
+    bal += 0.08 * Math.sin(tempo / 700 + f);
+  }
+
+  const q: Quadro = { v, lod, lw, tempo, f, vista, bal, est, viva, alfa: 1 };
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(t * lado, t);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // --- Sombra no chão ---
+  if (sombra > 0) {
+    ctx.fillStyle = 'rgba(5,7,22,0.34)';
     ctx.beginPath();
-    ctx.ellipse(cx + lado * r * 0.5, cy + t * 0.33 + (lado < 0 ? passo : -passo), r * 0.32, r * 0.22, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0.4, (larg + 0.03) * sombra * Math.min(1.25, sx), 0.058 * sombra, 0, 0, TAU);
     ctx.fill();
   }
 
-  // Corpo
-  const grad = ctx.createRadialGradient(cx - r * 0.35, corpoY - r * 0.4, r * 0.2, cx, corpoY, r * 1.1);
-  grad.addColorStop(0, v.corpo);
-  grad.addColorStop(1, v.sombra);
-  ctx.fillStyle = grad;
+  // --- Pés ---
+  if (temPes) {
+    if (vista === 2) {
+      // De lado, um pé vai à frente e o outro atrás; o de trás desenha primeiro.
+      pe(ctx, q, 0.02 - 0.1 * av, CHAO - 0.06 * arE + pesY, 0.02);
+      pe(ctx, q, 0.02 + 0.1 * av, CHAO - 0.06 * arD + pesY, 0.02);
+    } else {
+      pe(ctx, q, -0.15, CHAO - 0.065 * arE + pesY, 0);
+      pe(ctx, q, 0.15, CHAO - 0.065 * arD + pesY, 0);
+    }
+  }
+
+  // --- Mãos que ficam atrás do corpo ---
+  const maoAtras = vista === 1 && tipo !== 'carregando';
+  if (maoAtras) {
+    mao(ctx, q, mEx + 0.03, mEy + dy);
+    mao(ctx, q, mDx - 0.03, mDy + dy);
+  } else if (vista === 2 && tipo !== 'carregando') {
+    // A mão de lá aparece só quando balança para a frente.
+    mao(ctx, q, larg * 0.55 - 0.13 * av, 0.12 + dy - 0.02 * Math.abs(av));
+  }
+
+  // --- Corpo ---
+  ctx.save();
+  ctx.translate(0, BASE + dy);
+  if (gira !== 0) ctx.rotate(gira);
+  ctx.scale(sx * ESCALA, sy * ESCALA);
+  ctx.translate(0, -BASE_DO_MOLDE);
+
+  // O traço da cabeça nasce atrás do corpo.
+  ctx.save();
+  ctx.translate(0, m.topo);
+  if (bal !== 0) ctx.rotate(bal);
+  if (est !== 1) ctx.scale(1, est);
+  m.atras(ctx, q);
+  ctx.restore();
+
+  corpo(ctx, m, q, !temPes);
+  if (m.sobre) m.sobre(ctx, q);
+  if (vista !== 1) rosto(ctx, m, q, olhos, labios, bocaK, ox, oy, maldito ? tempo : -1);
+  ctx.restore();
+
+  // --- Mãos da frente ---
+  if (!maoAtras) {
+    if (vista === 2 && tipo !== 'carregando') {
+      mao(ctx, q, 0.0 + 0.13 * av, 0.13 + dy - 0.02 * Math.abs(av));
+    } else {
+      mao(ctx, q, mEx, mEy + dy);
+      mao(ctx, q, mDx, mDy + dy);
+    }
+  }
+  ctx.restore();
+}
+
+/** Um pé: meia-lua escura, com a ponta virada para `bico`. */
+function pe(ctx: Ctx, q: Quadro, x: number, y: number, bico: number): void {
   ctx.beginPath();
-  ctx.ellipse(cx, corpoY, r, r * 0.95, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + bico, y, 0.105 + Math.abs(bico), 0.062, 0, 0, TAU);
+  ctx.lineWidth = q.lw * 2;
+  ctx.strokeStyle = q.v.contorno;
+  ctx.stroke();
+  ctx.fillStyle = q.v.pe;
+  ctx.fill();
+}
+
+/** Uma mão: bolinha clara solta do corpo. */
+function mao(ctx: Ctx, q: Quadro, x: number, y: number): void {
+  ctx.beginPath();
+  ctx.arc(x, y, 0.074, 0, TAU);
+  ctx.lineWidth = q.lw * 2;
+  ctx.strokeStyle = q.v.contorno;
+  ctx.stroke();
+  ctx.fillStyle = q.v.mao;
+  ctx.fill();
+}
+
+/** A cauda do fantasma: um fiapo que balança, emendado na base do corpo. */
+function cauda(ctx: Ctx, m: Molde, q: Quadro): void {
+  const o = Math.sin(q.tempo / 330 + q.f);
+  const l = m.larg * 0.62;
+  const px = 0.1 * o + 0.06;
+  ctx.moveTo(-l, 0.2);
+  ctx.lineTo(l, 0.2);
+  ctx.bezierCurveTo(l, 0.36, 0.05 + px * 0.4, 0.4, px + 0.02, 0.56);
+  ctx.bezierCurveTo(px - 0.1, 0.46, -l, 0.42, -l, 0.2);
+  ctx.closePath();
+}
+
+/**
+ * O corpo em três tons, sem gradiente: a mesma forma pintada três vezes, cada
+ * vez um pouco mais para cima, recortada pela primeira. Sobra a sombra em
+ * meia-lua embaixo e um fio de luz na borda de cima, que é o que destaca o
+ * boneco do chão.
+ */
+function corpo(ctx: Ctx, m: Molde, q: Quadro, comCauda: boolean): void {
+  const v = q.v;
+  const tracar = (): void => {
+    ctx.beginPath();
+    m.corpo(ctx, q);
+    if (comCauda) cauda(ctx, m, q);
+  };
+  tracar();
+  if (v.borda !== null) {
+    ctx.lineWidth = q.lw * 3.7;
+    ctx.strokeStyle = v.borda;
+    ctx.stroke();
+  }
+  ctx.lineWidth = q.lw * 2;
+  ctx.strokeStyle = v.contorno;
+  ctx.stroke();
+  ctx.fillStyle = v.sombra;
   ctx.fill();
 
-  desenharDetalhe(ctx, p, v, cx, corpoY - r * 0.85, t, tempo);
+  ctx.save();
+  ctx.clip();
+  ctx.translate(0, -0.085);
+  tracar();
+  ctx.fillStyle = v.luz;
+  ctx.fill();
+  ctx.translate(0.012, 0.038);
+  tracar();
+  ctx.fillStyle = v.corpo;
+  ctx.fill();
+  ctx.translate(-0.012, 0.047);
+  if (q.vista === 1) m.costas(ctx, q);
+  if (q.lod > 0) {
+    // O brilho de brinquedo, no ombro.
+    ctx.beginPath();
+    ctx.ellipse(-m.larg * 0.56, m.topo + 0.2, 0.07, 0.036, -0.7, 0, TAU);
+    ctx.fillStyle = v.luz;
+    ctx.fill();
+  }
+  ctx.restore();
+}
 
-  // Olhos: seguem a direção. De costas, não se veem.
-  if (olhando !== 'CIMA') {
-    const [ox, oy] = OLHAR[olhando];
-    const olhoR = p === 'carvao' ? r * 0.26 : r * 0.21;
-    for (const lado of [-1, 1]) {
-      const ex = cx + lado * r * 0.36 + ox * r * 0.22;
-      const ey = corpoY - r * 0.12 + oy * r * 0.1;
-      if (p === 'carvao') {
-        ctx.fillStyle = '#1b1f2a';
-        ctx.beginPath();
-        ctx.arc(ex, ey, olhoR * 1.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(ex, ey, olhoR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#1b1f2a';
-      ctx.beginPath();
-      ctx.arc(ex + ox * olhoR * 0.35, ey + oy * olhoR * 0.35, olhoR * 0.5, 0, Math.PI * 2);
-      ctx.fill();
+function rosto(
+  ctx: Ctx, m: Molde, q: Quadro, olhos: Olhos, labios: Labios, bocaK: number,
+  ox: number, oy: number, tonto: number,
+): void {
+  const v = q.v;
+  const [dx, y, rx, ry] = m.olho;
+  // De lado o rosto escorrega para a frente e o olho de lá estreita.
+  const desl = q.vista === 2 ? m.larg * 0.36 : 0;
+  const ap = q.vista === 2 ? 0.8 : 1;
+  const xe = desl - dx * ap;
+  const xd = desl + dx * ap;
+  const rxd = q.vista === 2 ? rx * 0.74 : rx;
+
+  if (m.bochecha && q.lod > 0 && (olhos === 'normal' || olhos === 'fechado' || olhos === 'feliz')) {
+    ctx.fillStyle = v.bochecha;
+    ctx.beginPath();
+    ctx.ellipse(xe - rx * 0.9, y + ry + 0.035, 0.05, 0.03, 0, 0, TAU);
+    if (q.vista !== 2) {
+      ctx.moveTo(xd + rx * 0.9 + 0.05, y + ry + 0.035);
+      ctx.ellipse(xd + rx * 0.9, y + ry + 0.035, 0.05, 0.03, 0, 0, TAU);
     }
-    if (p === 'carvao') {
-      ctx.strokeStyle = '#1b1f2a';
-      ctx.lineWidth = Math.max(1, r * 0.12);
-      ctx.beginPath();
-      ctx.moveTo(cx - r, corpoY - r * 0.12);
-      ctx.lineTo(cx + r, corpoY - r * 0.12);
-      ctx.stroke();
-    }
+    ctx.fill();
+  }
+
+  const pal = olhos === 'normal' ? m.palpebra : 0;
+  olho(ctx, m, q, xe, y, rx, ry, olhos, ox, oy, pal, tonto, 0);
+  olho(ctx, m, q, xd, y, rxd, ry, olhos, ox, oy, pal, tonto, 1);
+
+  if (m.bravo > 0 && (olhos === 'normal' || olhos === 'fechado')) {
+    // Sobrancelha zangada: a ponta de dentro desce e morde o olho.
+    const b = m.bravo;
+    ctx.beginPath();
+    ctx.moveTo(xe - rx * 1.25, y - ry * (0.95 + 0.35 * b));
+    ctx.lineTo(xe + rx * 1.0, y - ry * (0.95 - 0.55 * b));
+    ctx.moveTo(xd + rxd * 1.25, y - ry * (0.95 + 0.35 * b));
+    ctx.lineTo(xd - rxd * 1.0, y - ry * (0.95 - 0.55 * b));
+    ctx.lineWidth = Math.max(q.lw * 1.3, 0.042);
+    ctx.strokeStyle = v.contorno;
+    ctx.stroke();
+  }
+
+  boca(ctx, q, labios, desl * 1.12, y + ry + 0.07, m.bocaL * bocaK * (q.vista === 2 ? 0.85 : 1));
+}
+
+function olho(
+  ctx: Ctx, m: Molde, q: Quadro, x: number, y: number, rx: number, ry: number,
+  modo: Olhos, ox: number, oy: number, palpebra: number, tonto: number, qual: number,
+): void {
+  const v = q.v;
+  const fio = Math.max(q.lw * 1.15, 0.036);
+  ctx.strokeStyle = v.contorno;
+  ctx.lineWidth = fio;
+  if (modo === 'fechado') {
+    ctx.beginPath();
+    ctx.moveTo(x - rx, y + ry * 0.2);
+    ctx.quadraticCurveTo(x, y + ry * 0.75, x + rx, y + ry * 0.2);
+    ctx.stroke();
+    return;
+  }
+  if (modo === 'feliz') {
+    ctx.beginPath();
+    ctx.moveTo(x - rx, y + ry * 0.45);
+    ctx.quadraticCurveTo(x, y - ry * 1.15, x + rx, y + ry * 0.45);
+    ctx.stroke();
+    return;
+  }
+  if (modo === 'x') {
+    const a = rx * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x - a, y - a);
+    ctx.lineTo(x + a, y + a);
+    ctx.moveTo(x + a, y - a);
+    ctx.lineTo(x - a, y + a);
+    ctx.strokeStyle = m.olhoClaro ? v.branco : v.contorno;
+    ctx.stroke();
+    return;
+  }
+  if (modo === 'oco') {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx * 0.86, ry * 0.92, 0, 0, TAU);
+    ctx.fillStyle = v.pupila;
+    ctx.fill();
+    return;
+  }
+  const k = modo === 'susto' ? 1.28 : 1;
+  // O aro escuro é uma elipse maior por baixo: mais nítido que traçar, e mais barato.
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx * k + q.lw * 0.8, ry * k + q.lw * 0.8, 0, 0, TAU);
+  ctx.fillStyle = v.contorno;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx * k, ry * k, 0, 0, TAU);
+  ctx.fillStyle = v.branco;
+  ctx.fill();
+
+  let px = x + ox * rx * 0.3;
+  let py = y + oy * ry * 0.3 + ry * 0.08;
+  let pr = rx * 0.62;
+  if (modo === 'susto') pr = rx * 0.3;
+  if (modo === 'tonto') {
+    // Cada pupila roda para um lado: o olho não acha onde parar.
+    const a = tonto / 140 + qual * 2.4;
+    const g = qual === 0 ? 1 : -1;
+    px = x + Math.cos(a * g) * rx * 0.36;
+    py = y + Math.sin(a * g) * ry * 0.36;
+    pr = rx * 0.42;
+  }
+  ctx.beginPath();
+  ctx.ellipse(px, py, pr, pr * (ry / rx) * 0.98, 0, 0, TAU);
+  ctx.fillStyle = v.pupila;
+  ctx.fill();
+  if (q.lod > 0 && modo === 'normal') {
+    ctx.beginPath();
+    ctx.arc(px - pr * 0.3, py - pr * 0.42, pr * 0.34, 0, TAU);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+  if (palpebra > 0) {
+    // A pálpebra é um pedaço de corpo por cima do olho, com a borda marcada.
+    const h = (ry * 2 + q.lw * 1.6) * palpebra;
+    ctx.fillStyle = v.corpo;
+    ctx.fillRect(x - rx - q.lw, y - ry - q.lw, (rx + q.lw) * 2, h);
+    ctx.beginPath();
+    ctx.moveTo(x - rx - q.lw * 0.6, y - ry - q.lw + h);
+    ctx.lineTo(x + rx + q.lw * 0.6, y - ry - q.lw + h);
+    ctx.stroke();
   }
 }
 
-function desenharDetalhe(
-  ctx: CanvasRenderingContext2D,
-  p: Personagem,
-  v: Visual,
-  cx: number,
-  topo: number,
-  t: number,
-  tempo: number,
-): void {
-  const u = t / 20;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  switch (p) {
-    case 'pavio': {
-      // Um pavio enrolado com a fagulha piscando na ponta.
-      ctx.strokeStyle = '#5a3a1a';
-      ctx.lineWidth = u * 1.4;
-      ctx.beginPath();
-      ctx.moveTo(cx, topo + u);
-      ctx.quadraticCurveTo(cx + u * 4, topo - u * 3, cx + u * 2, topo - u * 5);
+function boca(ctx: Ctx, q: Quadro, tipo: Labios, x: number, y: number, l: number): void {
+  const v = q.v;
+  ctx.lineWidth = Math.max(q.lw * 1.1, 0.034);
+  ctx.strokeStyle = v.contorno;
+  ctx.beginPath();
+  switch (tipo) {
+    case 'sorriso':
+      ctx.moveTo(x - l, y);
+      ctx.quadraticCurveTo(x, y + l * 1.1, x + l, y);
       ctx.stroke();
-      const brilho = 0.6 + 0.4 * Math.sin(tempo / 90);
-      ctx.fillStyle = `rgba(255, 214, 107, ${brilho})`;
-      ctx.beginPath();
-      ctx.arc(cx + u * 2, topo - u * 5.5, u * 1.8, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'brasa': {
-      // Três labaredas no topo.
-      ctx.fillStyle = v.detalhe;
-      for (const [dx, h] of [[-3, 4], [0, 6], [3, 4]] as const) {
-        const balanco = Math.sin(tempo / 120 + dx) * u * 0.6;
-        ctx.beginPath();
-        ctx.moveTo(cx + dx * u - u * 1.6, topo + u * 1.5);
-        ctx.quadraticCurveTo(cx + dx * u + balanco, topo - h * u, cx + dx * u + u * 1.6, topo + u * 1.5);
-        ctx.fill();
-      }
-      break;
-    }
-    case 'faisca': {
-      // Antena em zigue-zague.
-      ctx.strokeStyle = '#7a5f00';
-      ctx.lineWidth = u * 1.3;
-      ctx.beginPath();
-      ctx.moveTo(cx, topo + u);
-      ctx.lineTo(cx - u * 2, topo - u * 2);
-      ctx.lineTo(cx + u * 1.5, topo - u * 3);
-      ctx.lineTo(cx - u * 0.5, topo - u * 6);
+      return;
+    case 'reta':
+      ctx.moveTo(x - l, y + 0.015);
+      ctx.lineTo(x + l, y + 0.015);
       ctx.stroke();
-      break;
-    }
-    case 'nevoa': {
-      // Nuvenzinha em volta da cabeça.
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      for (const [dx, dy, r] of [[-3.5, 0, 2.2], [0, -1.5, 2.8], [3.5, 0, 2.2]] as const) {
-        ctx.beginPath();
-        ctx.arc(cx + dx * u, topo + dy * u + Math.sin(tempo / 400 + dx) * u * 0.4, r * u, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      break;
-    }
-    case 'trovao': {
-      // Dois chifrinhos.
-      ctx.fillStyle = v.detalhe;
-      for (const lado of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(cx + lado * u * 2, topo + u * 2);
-        ctx.lineTo(cx + lado * u * 4.5, topo - u * 3.5);
-        ctx.lineTo(cx + lado * u * 5, topo + u * 2.5);
-        ctx.fill();
-      }
-      break;
-    }
-    case 'musgo': {
-      // Um broto de duas folhas.
-      ctx.strokeStyle = '#2f8a43';
-      ctx.lineWidth = u;
-      ctx.beginPath();
-      ctx.moveTo(cx, topo + u);
-      ctx.lineTo(cx, topo - u * 3);
+      return;
+    case 'gato':
+      ctx.moveTo(x - l, y);
+      ctx.quadraticCurveTo(x - l / 2, y + l * 0.95, x, y + 0.005);
+      ctx.quadraticCurveTo(x + l / 2, y + l * 0.95, x + l, y);
       ctx.stroke();
-      ctx.fillStyle = v.detalhe;
-      for (const lado of [-1, 1]) {
+      return;
+    case 'onda':
+      ctx.moveTo(x - l * 1.2, y + 0.02);
+      ctx.bezierCurveTo(x - l * 0.6, y - 0.03, x - l * 0.3, y + 0.07, x, y + 0.02);
+      ctx.bezierCurveTo(x + l * 0.3, y - 0.03, x + l * 0.6, y + 0.07, x + l * 1.2, y + 0.02);
+      ctx.stroke();
+      return;
+    case 'o':
+      ctx.ellipse(x, y + l * 0.55, l * 0.62, l * 0.8, 0, 0, TAU);
+      ctx.fillStyle = v.pupila;
+      ctx.fill();
+      return;
+    case 'presa':
+      ctx.moveTo(x - l, y + 0.02);
+      ctx.quadraticCurveTo(x, y - 0.012, x + l, y + 0.02);
+      ctx.stroke();
+      // O dente de fora.
+      ctx.beginPath();
+      ctx.moveTo(x + l * 0.1, y + 0.006);
+      ctx.lineTo(x + l * 0.75, y + 0.012);
+      ctx.lineTo(x + l * 0.45, y + l * 0.85);
+      ctx.closePath();
+      ctx.fillStyle = v.branco;
+      ctx.fill();
+      if (q.lod > 0) {
+        ctx.lineWidth = q.lw * 0.7;
+        ctx.stroke();
+      }
+      return;
+    case 'aberta':
+      ctx.moveTo(x - l, y - 0.005);
+      ctx.lineTo(x + l, y - 0.005);
+      ctx.bezierCurveTo(x + l, y + l * 1.55, x - l, y + l * 1.55, x - l, y - 0.005);
+      ctx.closePath();
+      ctx.fillStyle = v.pupila;
+      ctx.fill();
+      if (q.lod > 0) {
         ctx.beginPath();
-        ctx.ellipse(cx + lado * u * 2.4, topo - u * 3.5, u * 2.6, u * 1.2, lado * -0.5, 0, Math.PI * 2);
+        ctx.ellipse(x, y + l * 0.92, l * 0.5, l * 0.26, 0, 0, TAU);
+        ctx.fillStyle = '#ff7088';
         ctx.fill();
       }
-      break;
-    }
-    case 'coral': {
-      // Um laço.
-      ctx.fillStyle = v.detalhe;
-      for (const lado of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(cx + u * 2, topo + u * 0.5);
-        ctx.lineTo(cx + lado * u * 5 + u * 2, topo - u * 2);
-        ctx.lineTo(cx + lado * u * 5 + u * 2, topo + u * 3);
-        ctx.fill();
-      }
-      ctx.beginPath();
-      ctx.arc(cx + u * 2, topo + u * 0.5, u * 1.3, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'carvao': {
-      // Gorrinho.
-      ctx.fillStyle = '#2a2e37';
-      ctx.beginPath();
-      ctx.ellipse(cx, topo + u * 1.5, u * 5, u * 2.6, 0, Math.PI, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = v.detalhe;
-      ctx.beginPath();
-      ctx.arc(cx, topo - u * 1.6, u * 1.2, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
+      return;
   }
 }

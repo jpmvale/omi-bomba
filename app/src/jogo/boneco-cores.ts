@@ -35,6 +35,14 @@ export interface Paleta extends Visual {
   mao: string;
   branco: string;
   pupila: string;
+  /** O rosado da bochecha: o corpo puxado para o rosa. */
+  bochecha: string;
+  /**
+   * Um fio claro por fora do contorno. Só o Carvão tem: corpo escuro com
+   * contorno escuro some no chão escuro da arena, e é o fio que recorta a
+   * silhueta dele ali.
+   */
+  borda: string | null;
 }
 
 const dois = (n: number): string => Math.round(n).toString(16).padStart(2, '0');
@@ -70,12 +78,18 @@ function derivar(v: Visual): Paleta {
     mao: misturar(v.luz, '#ffffff', 0.5),
     branco: '#ffffff',
     pupila: misturar(v.contorno, '#0c0a14', 0.5),
+    bochecha: misturar(v.corpo, '#ff4f6d', 0.5),
+    borda: null,
   };
 }
 
 const NORMAIS = Object.fromEntries(
   (Object.keys(VISUAL) as Personagem[]).map((p) => [p, derivar(VISUAL[p])]),
 ) as Record<Personagem, Paleta>;
+
+// O Carvão é o caso difícil: 1,9:1 contra o chão da arena se ficar só no cinza.
+NORMAIS.carvao.borda = '#b4bccb';
+NORMAIS.carvao.pe = '#7f8798';
 
 const tingidas = new Map<string, Paleta>();
 
@@ -92,6 +106,7 @@ function tingir(p: Personagem, cor: string, k: number, kContorno: number): Palet
       corpo: m(n.corpo), sombra: m(n.sombra), luz: m(n.luz), detalhe: m(n.detalhe),
       contorno: misturar(n.contorno, cor, k * kContorno),
       pe: m(n.pe), mao: m(n.mao), branco: misturar(n.branco, cor, k * 0.35), pupila: n.pupila,
+      bochecha: m(n.bochecha), borda: n.borda === null ? null : m(n.borda),
     };
     tingidas.set(chave, t);
   }
