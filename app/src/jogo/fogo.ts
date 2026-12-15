@@ -126,6 +126,10 @@ function braco(
   ctx.closePath();
 }
 
+/** A chama de índice `i` é a que vale na casa dela (dentro da grade, não vencida). */
+const viva = (c: ChamaVista, i: number): boolean =>
+  c.x >= 0 && c.y >= 0 && c.x < LARGURA && c.y < ALTURA && indice[c.y * LARGURA + c.x] === i;
+
 const em = (chamas: readonly ChamaVista[]) => (x: number, y: number): ChamaVista | undefined => {
   if (x < 0 || y < 0 || x >= LARGURA || y >= ALTURA) return undefined;
   const i = indice[y * LARGURA + x]!;
@@ -139,6 +143,8 @@ export function desenharFogo(ctx: Ctx, chamas: readonly ChamaVista[], casa: numb
   for (let i = 0; i < chamas.length; i++) {
     const c = chamas[i]!;
     if (c.x < 0 || c.y < 0 || c.x >= LARGURA || c.y >= ALTURA) continue;
+    // Chama vencida que ainda vem no quadro (no fim da rodada o motor para e ela fica na lista) não se desenha.
+    if (c.ateOPasso <= passoAgora) continue;
     indice[c.y * LARGURA + c.x] = i;
     forca[c.y * LARGURA + c.x] = envelope(idadeDaChama(c, passoAgora));
   }
@@ -157,7 +163,9 @@ export function desenharFogo(ctx: Ctx, chamas: readonly ChamaVista[], casa: numb
     c.fillRect(0, 0, 64, 64);
   });
   ctx.globalCompositeOperation = 'lighter';
-  for (const c of chamas) {
+  for (let i = 0; i < chamas.length; i++) {
+    const c = chamas[i]!;
+    if (!viva(c, i)) continue;
     const e = forca[c.y * LARGURA + c.x]!;
     const lado = casa * (c.forma === 'CENTRO' ? 3.1 : 2.3);
     ctx.globalAlpha = Math.min(1, 0.55 * e);
@@ -171,7 +179,9 @@ export function desenharFogo(ctx: Ctx, chamas: readonly ChamaVista[], casa: numb
     const cam = CAMADAS[n]!;
     ctx.fillStyle = cam.cor;
     ctx.beginPath();
-    for (const c of chamas) {
+    for (let q = 0; q < chamas.length; q++) {
+      const c = chamas[q]!;
+      if (!viva(c, q)) continue;
       const i = c.y * LARGURA + c.x;
       const e = forca[i]!;
       // O núcleo some antes da borda: o fogo morre de dentro para fora.

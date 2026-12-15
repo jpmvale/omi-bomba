@@ -20,13 +20,15 @@
  * Aqui não há regra de jogo: só se mostra o que o servidor mandou.
  */
 
-import { DELTA, LARGURA, UNIDADE, type MatchView, type TipoItem } from '@omi-bomba/rules';
+import { DELTA, FOGO_PASSOS, LARGURA, TICK_MS, UNIDADE, type MatchView, type TipoItem } from '@omi-bomba/rules';
 import { cintilar, ficha } from './itens';
 import { COR, COR_DO_ITEM, CONFETE } from './paleta';
 import { acaso, carimbo, limitar, movimentoReduzido, sair, type Ctx } from './pincel';
 
 export const MAX_PARTICULAS = 260;
 export const MAX_EFEITOS = 48;
+/** Quanto dura o fogo de uma explosão, em ms: o que nasce "quando o fogo apaga" espera isto. */
+const FOGO_MS = FOGO_PASSOS * TICK_MS;
 
 const PONTO = 0;
 const LASCA = 1;
@@ -203,7 +205,8 @@ export function alimentarEfeitos(anterior: MatchView | null, gradeAntes: string,
         // Numa corrente, só as três primeiras soltam o punhado inteiro: o resto já está coberto de fogo.
         const n = explosoes <= 3 ? 7 : 3;
         espalhar(n, FAISCA, x, y, 3.2, 6.5, 5, 3.2, 260, 480, 0.06, 0.11, [COR.fogoClaro, COR.fogoNucleo, COR.fogoMeio], agora, 1.2);
-        if (explosoes <= 3) espalhar(3, FUMACA, x, y, 0.5, 1.2, -0.6, 2, 600, 900, 0.2, 0.3, COR.fumaca, agora, 0.5);
+        // A fumaça só sobe quando o fogo está apagando: por cima do núcleo aceso ela é sujeira.
+        if (explosoes <= 3) espalhar(3, FUMACA, x, y, 0.5, 1.2, -0.6, 2, 600, 900, 0.2, 0.3, COR.fumaca, agora + FOGO_MS * 0.8, 0.5);
         break;
       }
       case 'FECHOU': {
@@ -249,7 +252,7 @@ export function alimentarEfeitos(anterior: MatchView | null, gradeAntes: string,
         if (!j) break;
         const [x, y] = j.fantasma ? [0, 0] : centroDe(j);
         if (j.fantasma) break;
-        efeito('anel', x, y - (e.tipo === 'ARREMESSO' ? 0.6 : 0.2), agora, 240, e.tipo === 'ARREMESSO' ? 0.6 : 0.5, COR.branco);
+        efeito('anel', x, y - (e.tipo === 'ARREMESSO' ? 0.68 : 0.2), agora, e.tipo === 'ARREMESSO' ? 180 : 240, e.tipo === 'ARREMESSO' ? 0.36 : 0.5, COR.branco);
         break;
       }
       case 'VOLTOU': {
@@ -273,7 +276,7 @@ export function alimentarEfeitos(anterior: MatchView | null, gradeAntes: string,
       const y = Math.floor(i / LARGURA) + 0.5;
       quebradas += 1;
       espalhar(quebradas <= 6 ? 7 : 4, LASCA, x, y - 0.1, 1.8, 4.2, 9, 1.6, 420, 640, 0.13, 0.24, LASCAS, agora, 2.4, 14);
-      if (quebradas <= 6) espalhar(2, FUMACA, x, y, 0.3, 0.8, -0.5, 2, 420, 600, 0.2, 0.28, COR.poeira, agora, 0.3);
+      if (quebradas <= 6) espalhar(2, FUMACA, x, y, 0.3, 0.8, -0.5, 2, 420, 600, 0.2, 0.28, COR.poeira, agora + FOGO_MS * 0.7, 0.3);
     }
   }
 
@@ -332,10 +335,10 @@ export function alimentarEfeitos(anterior: MatchView | null, gradeAntes: string,
     if (j && j.vivo) {
       const [x, y] = centroDe(j);
       if (anterior.fase !== 'FIM_DA_RODADA') {
-        espalhar(26, CONFETE_F, x, y - 0.5, 2.5, 6, 7, 2.2, 1100, 1700, 0.12, 0.18, CONFETE, agora, 5, 9);
+        espalhar(26, CONFETE_F, x, y - 0.5, 2.5, 6, 7, 2.2, 1100, 1700, 0.17, 0.26, CONFETE, agora, 5, 9);
       } else if (!movimentoReduzido()) {
         for (let k = 0; k < 2; k++) {
-          soltar(CONFETE_F, x + entre(-1.6, 1.6), y - entre(2.2, 3), entre(-0.4, 0.4), entre(0.6, 1.2), 2.4, 0.9, entre(1100, 1600), entre(0.11, 0.16), CONFETE[Math.floor(sorte() * CONFETE.length)]!, agora, entre(-9, 9));
+          soltar(CONFETE_F, x + entre(-1.6, 1.6), y - entre(2.2, 3), entre(-0.4, 0.4), entre(0.6, 1.2), 2.4, 0.9, entre(1100, 1600), entre(0.16, 0.24), CONFETE[Math.floor(sorte() * CONFETE.length)]!, agora, entre(-9, 9));
         }
       }
     }
@@ -546,7 +549,9 @@ export function desenharEfeitosDoAr(ctx: Ctx, casa: number, agora: number, escal
         const w = p.tam * casa;
         const vira = Math.cos(p.giro + p.vgiro * s);
         const bx = x + Math.sin(p.giro + s * 5) * casa * 0.12;
-        ctx.fillRect(bx - w / 2, y - (w * 0.6 * vira) / 2, w, w * 0.6 * vira || 1);
+        // O papel vira no ar: a altura vai e volta, e nunca some de todo.
+        const h = Math.max(1, w * 0.7 * Math.abs(vira));
+        ctx.fillRect(bx - w / 2, y - h / 2, w, h);
         break;
       }
       case FAISCA: {

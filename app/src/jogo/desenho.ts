@@ -23,6 +23,7 @@ import {
   DELTA,
   anelEm,
   FANTASMA_APOS_PASSOS,
+  FIM_DA_RODADA_PASSOS,
   LARGURA,
   PROTECAO_AO_VOLTAR,
   TICK_MS,
@@ -110,7 +111,7 @@ export function posicaoNoAr(voo: NonNullable<BombaVista['voo']>, progresso: numb
   const k = progresso / UNIDADE;
   const x = (((voo.deX + dx * k) % LARGURA) + LARGURA) % LARGURA;
   const y = (((voo.deY + dy * k) % ALTURA) + ALTURA) % ALTURA;
-  const altura = k <= 2 ? Math.sin((Math.PI * k) / 2) * 1.1 : Math.abs(Math.sin(Math.PI * (k - 2))) * 0.45;
+  const altura = k <= 2 ? Math.sin((Math.PI * k) / 2) * 0.9 : Math.abs(Math.sin(Math.PI * (k - 2))) * 0.45;
   return [x, y, altura];
 }
 
@@ -150,6 +151,10 @@ export function desenharArena(
   const alpha = limitar((agora - atual.chegouEm) / TICK_MS);
   // Passo "contínuo": o do quadro mais a fração do caminho até o próximo.
   const passoAgora = v.passo + alpha;
+  // No fim da rodada o motor para, mas o passo segue: as bombas que sobraram
+  // ficam com o pavio parado no instante em que a rodada acabou.
+  const parado = v.fase === 'FIM_DA_RODADA';
+  const passoDasBombas = parado ? Math.min(passoAgora, v.faseAtePasso - FIM_DA_RODADA_PASSOS) : passoAgora;
   const escala = escalaDe(ctx);
   const calmo = opcoes.calmo ?? movimentoReduzido();
   const mesma = anterior !== null && anterior.view.matchId === v.matchId && anterior.view.rodada === v.rodada;
@@ -262,7 +267,7 @@ export function desenharArena(
   // Bombas no chão. A chutada desliza entre os quadros e deixa rastro.
   for (const b of v.bombas) {
     if (b.carregadaPor !== null || b.voo !== null) continue;
-    const falta = Math.max(0, b.explodeNoPasso - passoAgora);
+    const falta = Math.max(0, b.explodeNoPasso - passoDasBombas);
     let [bx, by] = posicaoDaBomba(b);
     const ja = bombasAntes.get(b.id);
     if (ja && !ja.voo && ja.carregadaPor === null && (ja.deslize || b.deslize)) {
@@ -280,7 +285,7 @@ export function desenharArena(
       rastroDaBomba(ctx, cx, cy + casa * 0.05, casa, dx, dy, agora);
     }
     const idade = idadeDaBomba(b.id, agora);
-    desenharBomba(ctx, cx, cy + casa * 0.04, casa, falta, agora, { nasceuHa: idade.nasceuHa, pousouHa: idade.pousouHa, semente: b.id }, escala);
+    desenharBomba(ctx, cx, cy + casa * 0.04, casa, falta, agora, { nasceuHa: idade.nasceuHa, pousouHa: idade.pousouHa, semente: b.id, congelada: parado }, escala);
   }
 
   desenharFogo(ctx, v.chamas, casa, passoAgora, agora, calmo);
