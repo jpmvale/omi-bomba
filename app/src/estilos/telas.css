@@ -98,10 +98,13 @@ html[data-vt] .tela { animation: none; }
   line-height: 1;
   white-space: nowrap;
 }
+/* A bomba é o "O": o corpo dela tem a altura das maiúsculas e passa um nada
+ * da linha, como todo O; o pavio e a faísca sobem por cima do "m". */
 .marca-o {
-  width: 1.08em;
-  height: 1.08em;
-  margin: -0.16em -0.07em -0.02em -0.04em;
+  align-self: flex-start;
+  width: 1.2em;
+  height: 1.2em;
+  margin: -0.21em -0.22em -0.2em -0.14em;
 }
 .marca-mi {
   color: var(--texto);
@@ -336,7 +339,7 @@ button.personagem:disabled { --b-fundo: transparent; --b-luz: inset 0 0 0 1.5px 
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--e-2) var(--e-5);
+    gap: var(--e-2) 20px;
     color: var(--texto-medio);
     font-size: var(--t-2);
     font-weight: 600;
@@ -382,7 +385,7 @@ button.personagem:disabled { --b-fundo: transparent; --b-luz: inset 0 0 0 1.5px 
     calc(var(--seg-esq) + 16px);
 }
 .sala-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); min-height: var(--toque); }
-.sala-marca { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-5); }
+.sala-marca { --marca: 24px; display: inline-flex; padding-left: 4px; }
 .sala-corpo { display: grid; gap: var(--e-5); }
 .sala-principal { display: flex; flex-direction: column; gap: var(--e-5); min-width: 0; }
 

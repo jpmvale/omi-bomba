@@ -137,7 +137,7 @@ button.texto:active:not(:disabled) { transform: scale(0.97); box-shadow: none; }
 /* Quem agrupa botões-ícone de terceiros (o `<BotaoSom>` chega como `.fantasma`):
  * dentro de `.icones` todo botão vira quadrado de ícone. */
 .icones { display: flex; align-items: center; gap: var(--e-2); }
-.icones > button {
+.icones > button:not(.texto) {
   --b-fundo: rgba(255, 255, 255, 0.06);
   --b-luz: none;
   --b-cor: var(--texto-medio);
