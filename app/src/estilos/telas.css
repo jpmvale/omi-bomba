@@ -564,6 +564,7 @@ button.assento-acao { flex: none; padding: 0 14px; }
 .assistindo { display: flex; align-items: center; gap: var(--e-2); color: var(--texto-fraco); font-size: var(--t-2); }
 
 .regras-da-partida { display: flex; flex-direction: column; gap: var(--e-4); }
+.regras-da-partida-titulo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--e-3); }
 .opcao { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--e-2) var(--e-3); }
 .opcao-icone {
   display: grid;

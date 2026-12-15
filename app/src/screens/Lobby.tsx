@@ -224,7 +224,10 @@ export function Lobby({
           </section>
 
           <section className="cartao regras-da-partida" aria-label="Regras da partida">
-            <h2 className="rotulo">regras da partida{!souHost && host ? ` · quem escolhe é ${host.nickname}` : ''}</h2>
+            <div className="regras-da-partida-titulo">
+              <h2 className="rotulo">regras da partida</h2>
+              {!souHost && host && <span className="fraco corta">quem escolhe é {host.nickname}</span>}
+            </div>
             <div className="opcao">
               <span className="opcao-icone" aria-hidden><Icone nome="trofeu" tamanho={22} /></span>
               <div className="opcao-texto">
