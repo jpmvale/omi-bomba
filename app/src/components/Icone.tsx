@@ -1,0 +1,58 @@
+import type { ReactNode } from 'react';
+
+/**
+ * Os ícones da interface: desenho nosso, traço redondo de 2 px numa grade de
+ * 24, pintados com `currentColor` — herdam a cor do texto de onde estão.
+ * Nada de emoji: emoji muda de cara em cada aparelho e não obedece ao tema.
+ *
+ * São sempre enfeite (`aria-hidden`): quem dá nome ao botão é o `aria-label`
+ * ou o texto ao lado.
+ */
+const DESENHOS = {
+  fechar: <path d="M6 6l12 12M18 6L6 18" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  mais: <path d="M12 5v14M5 12h14" />,
+  ajuda: <><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.9" /><path d="M12 17h.01" /></>,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.5h.01" /></>,
+  alerta: <><path d="M12 4l9 15.5H3L12 4z" /><path d="M12 10v4.5M12 17h.01" /></>,
+  copiar: <><rect x="9" y="9" width="11" height="11" rx="2.5" /><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9" /></>,
+  compartilhar: <><path d="M12 15V4M8 7.5L12 4l4 3.5" /><path d="M6 11.5v6A2.5 2.5 0 0 0 8.5 20h7a2.5 2.5 0 0 0 2.5-2.5v-6" /></>,
+  sair: <><path d="M14 4.5h3.5A2.5 2.5 0 0 1 20 7v10a2.5 2.5 0 0 1-2.5 2.5H14" /><path d="M10 8l-4 4 4 4M6 12h9" /></>,
+  enviar: <path d="M4.5 12L20 4.5l-4.5 15-3.5-6.5L4.5 12zM12 13l8-8.5" />,
+  chat: <path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z" />,
+  silenciar: <><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8a1.5 1.5 0 0 1-1.5 1.5h-7L7.5 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z" /><path d="M9.5 8.5l5 5M14.5 8.5l-5 5" /></>,
+  olho: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></>,
+  coroa: <path d="M4 17.5h16M4.5 14.5L3.5 7l4.7 3.6L12 5l3.8 5.6L20.5 7l-1 7.5h-15z" />,
+  robo: <><rect x="4.5" y="8" width="15" height="11" rx="3" /><path d="M12 8V4.5M9.5 13h.01M14.5 13h.01M10 16h4" /><circle cx="12" cy="3.8" r="0.9" /></>,
+  reticencias: <path d="M6 12h.01M12 12h.01M18 12h.01" strokeWidth="3" />,
+  trocar: <><path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5" /></>,
+  trofeu: <><path d="M8 4.5h8v5a4 4 0 0 1-8 0v-5z" /><path d="M8 6.5H5a3 3 0 0 0 3 3.6M16 6.5h3a3 3 0 0 1-3 3.6M12 13.5V17M8.5 19.5h7M10 17h4" /></>,
+  relogio: <><circle cx="12" cy="12.5" r="8" /><path d="M12 8.5v4l2.5 2M9.5 2.5h5" /></>,
+  semSinal: <><path d="M4 4l16 16" /><path d="M8.6 15.6a5 5 0 0 1 5.6-1M5.2 12a9.5 9.5 0 0 1 3.5-2.2M12.4 8.6A9.6 9.6 0 0 1 18.8 12M12 19h.01" /></>,
+  fantasma: <><path d="M5.5 20V11a6.5 6.5 0 0 1 13 0v9l-2.2-1.8-2.1 1.8-2.2-1.8-2.2 1.8-2.1-1.8L5.5 20z" /><path d="M9.5 11h.01M14.5 11h.01" strokeWidth="2.6" /></>,
+  seta: <path d="M5 12h14M13 6l6 6-6 6" />,
+  link: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.300l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.700l1-1" /></>,
+  expulsar: <><circle cx="10" cy="8" r="3.5" /><path d="M3.5 19.500a6.5 6.5 0 0 1 11-4.700M16 15.500l5 5M21 15.500l-5 5" /></>,
+} satisfies Record<string, ReactNode>;
+
+export type NomeDoIcone = keyof typeof DESENHOS;
+
+export function Icone({ nome, tamanho = 20, className }: { nome: NomeDoIcone; tamanho?: number; className?: string }) {
+  return (
+    <svg
+      className={className}
+      width={tamanho}
+      height={tamanho}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      focusable="false"
+    >
+      {DESENHOS[nome]}
+    </svg>
+  );
+}

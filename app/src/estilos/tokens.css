@@ -1,0 +1,143 @@
+/* Inter, o único tipo do jogo.
+ *
+ * Hospedada aqui, e não no Google Fonts, por duas razões: a CSP do servidor é
+ * fechada em `'self'` e abri-la para dois domínios de terceiro para buscar
+ * fonte é preço alto; e uma requisição externa no caminho crítico é uma coisa
+ * a mais que pode estar lenta entre o link e a primeira rodada.
+ *
+ * Só o subconjunto LATINO: é um arquivo variável que cobre os pesos 100–900, e
+ * os acentos do português cabem todos em U+0000–00FF. O "display" do jogo é a
+ * própria Inter em peso 800–900 com o espaçamento apertado: nada de fonte nova.
+ *
+ * `swap`: o texto aparece na hora com a fonte do sistema e troca quando a
+ * Inter chega. Nunca uma tela em branco esperando tipo.
+ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fontes/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Os tokens. `app/test/contraste.test.ts` lê ESTE arquivo e cobra 4,5:1 de
+ * todo par texto/fundo listado lá: mexer numa cor de texto ou de superfície e
+ * furar o piso quebra o teste, não a tela de alguém. Cor aqui é sempre hex de
+ * seis dígitos, uma por linha, para o teste conseguir ler. */
+:root {
+  /* --- Noite: o fundo e o que fica em cima dele, do mais fundo ao mais alto. */
+  --poco: #070a16;          /* campo de texto, lista de conversa: afundado */
+  --fundo: #0b0f1f;         /* a página */
+  --superficie: #161c33;    /* cartão */
+  --superficie-2: #1f2747;  /* o que fica em cima do cartão (chip, balão) */
+  --superficie-3: #262f55;  /* realce, `:hover` de superfície */
+  --linha: #2c3560;         /* divisor, contorno discreto */
+  --linha-forte: #414c82;   /* contorno de botão fantasma e de campo */
+
+  /* --- Texto, em três níveis. O mais fraco ainda passa de 4,5:1 em `--superficie-3`. */
+  --texto: #f4f1ea;
+  --texto-medio: #b8bdd8;
+  --texto-fraco: #959cc0;
+
+  /* --- Fogo: a cor da marca e da ação principal. Texto por cima é sempre escuro. */
+  --fogo-1: #ffd34d;
+  --fogo-2: #ff8a1f;
+  --fogo-3: #ff4d2e;
+  --fogo-base: #b23a0e;     /* a "borda de baixo" do botão gordinho */
+  --sobre-fogo: #2a1204;    /* texto em cima do fogo */
+  --fogo-texto: #ffb35c;    /* fogo como cor de TEXTO sobre a noite */
+  --fogo-fundo: #33200f;    /* superfície tingida de fogo (minha fala, destaque) */
+
+  /* --- Frio: a secundária. Convite, link, informação. */
+  --frio: #9db8ff;
+  --frio-base: #5670c4;
+  --sobre-frio: #0a1030;
+  --frio-fundo: #1a2350;
+
+  /* --- Estados. Cada um com a cor de texto/ícone e a superfície tingida dela. */
+  --perigo: #ff7b72;
+  --perigo-base: #a5322c;
+  --perigo-fundo: #3a1626;
+  --sucesso: #5fe39a;
+  --sucesso-fundo: #10301f;
+  --aviso: #ffc94d;
+  --aviso-fundo: #35280c;
+
+  /* --- Gradientes prontos. */
+  --grad-fogo: linear-gradient(180deg, var(--fogo-1) 0%, var(--fogo-2) 100%);
+  --grad-fogo-largo: linear-gradient(100deg, var(--fogo-1) 0%, var(--fogo-2) 55%, var(--fogo-3) 100%);
+
+  /* --- Tipo. Uma escala só; "display" é peso 900 com o espaçamento apertado. */
+  --fonte: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --t-1: 12px;
+  --t-2: 13px;
+  --t-3: 15px;   /* corpo */
+  --t-4: 17px;
+  --t-5: 20px;
+  --t-6: 26px;
+  --t-7: 34px;
+  --t-8: 48px;
+  --peso-display: 850;
+  --aperto-display: -0.035em;
+
+  /* --- Espaço: múltiplos de 4. */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 24px;
+  --e-6: 32px;
+  --e-7: 48px;
+
+  /* --- Raios: tudo gordinho. */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+
+  /* --- Elevação. O brilho de cima (`--luz`) é o que faz a superfície parecer
+     brinquedo iluminado, sem precisar de borda. */
+  --luz: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --sombra-1: 0 2px 6px rgba(3, 5, 14, 0.35);
+  --sombra-2: 0 10px 28px rgba(3, 5, 14, 0.45);
+  --sombra-3: 0 24px 64px rgba(3, 5, 14, 0.6);
+  --brilho-fogo: 0 0 0 1px rgba(255, 138, 31, 0.35), 0 8px 32px rgba(255, 110, 31, 0.28);
+
+  /* --- Movimento. Interface fica entre 120 e 320 ms. */
+  --d-1: 120ms;
+  --d-2: 200ms;
+  --d-3: 320ms;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);       /* chega e assenta */
+  --curva-mola: cubic-bezier(0.34, 1.56, 0.64, 1); /* passa um pouco e volta */
+
+  /* --- Medidas de interação. */
+  --toque: 44px;            /* alvo de toque mínimo */
+  --campo: 52px;            /* altura de campo e de botão grande */
+  --foco: #ffe7a3;          /* anel de foco: fogo claro, 3:1 em qualquer superfície daqui */
+
+  /* --- Áreas seguras do aparelho (entalhe, barra de gestos). */
+  --seg-topo: env(safe-area-inset-top, 0px);
+  --seg-base: env(safe-area-inset-bottom, 0px);
+  --seg-esq: env(safe-area-inset-left, 0px);
+  --seg-dir: env(safe-area-inset-right, 0px);
+
+  /* --- Onde os avisos (toasts) aparecem. Cada tela muda estas variáveis no
+     seu `.casca[data-tela=…]`; ver `telas.css` e o cabeçalho de `estilos.css`. */
+  --barra-fixa: 0px;        /* altura da barra de ação fixa embaixo, se a tela tem */
+  --avisos-topo: auto;
+  --avisos-base: calc(var(--seg-base) + var(--barra-fixa) + 12px);
+  --avisos-alinha: center;
+
+  /* --- Apelidos do sistema antigo, para a tela do jogo de hoje não quebrar.
+     Não use em código novo. */
+  --vidas: var(--perigo);
+  --borda: var(--linha);
+  --nota-alta: var(--sucesso);
+  --texto-apagado: var(--texto-fraco);
+
+  color-scheme: dark;
+}

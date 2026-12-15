@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { LIMITS, type ChatMessage, type PublicPlayer } from '@omi-bomba/protocol';
-import { corDoPersonagem } from '../jogo/personagens';
+import { Avatar } from './Avatar';
+import { corDoNome } from './cores';
+import { Icone } from './Icone';
 
 /**
  * O chat da sala. No lobby e na arena, com o histórico que a sala guarda.
+ *
+ * Cada fala é um balão: as dos outros à esquerda, com o retrato e o apelido
+ * na cor do personagem de quem falou; as minhas à direita, em fogo. Falas
+ * seguidas da mesma pessoa se agrupam — o retrato e o nome aparecem uma vez.
  * Quem assiste aparece marcado.
  */
 export function Chat({
@@ -14,6 +20,7 @@ export function Chat({
   eu: string | null;
   aoEnviar: (texto: string) => void;
   silenciado: boolean;
+  /** Altura da lista no celular; em tela larga quem contém pode esticá-la (`.chat` é flex). */
   altura?: number;
 }) {
   const [texto, setTexto] = useState('');
@@ -24,11 +31,6 @@ export function Chat({
     if (el) el.scrollTop = el.scrollHeight;
   }, [mensagens.length]);
 
-  const corDe = (playerId: string) => {
-    const p = jogadores.find((x) => x.id === playerId);
-    return p ? corDoPersonagem(p.personagem) : 'var(--texto)';
-  };
-
   const enviar = () => {
     const t = texto.trim();
     if (!t) return;
@@ -37,38 +39,40 @@ export function Chat({
   };
 
   return (
-    <div className="pilha" style={{ gap: 8 }}>
-      <div
-        ref={lista}
-        aria-live="polite"
-        style={{
-          height: altura,
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-          padding: 8,
-          background: 'var(--poco)',
-          borderRadius: 'var(--r-md)',
-          border: '1px solid var(--linha)',
-        }}
-      >
-        {mensagens.length === 0 && <span className="fraco" style={{ margin: 'auto' }}>Ninguém falou nada ainda.</span>}
-        {mensagens.map((m) => (
-          <div key={m.id} style={{ fontSize: 14, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
-            <strong style={{ color: corDe(m.playerId), fontWeight: 600 }}>
-              {m.playerId === eu ? 'Você' : m.nickname}
-            </strong>
-            {m.spectator && <span className="fraco" style={{ fontSize: 11 }}> (assistindo)</span>}
-            <span style={{ color: 'var(--texto-fraco)' }}>: </span>
-            {m.text}
+    <div className="chat" style={{ '--chat-altura': `${altura}px` } as CSSProperties}>
+      <div ref={lista} className="chat-lista" aria-live="polite" tabIndex={mensagens.length > 0 ? 0 : undefined} aria-label="Mensagens da sala">
+        {mensagens.length === 0 && (
+          <div className="vazio">
+            <Icone nome="chat" tamanho={28} />
+            <span>Ninguém falou nada ainda.</span>
           </div>
-        ))}
+        )}
+        {mensagens.map((m, i) => {
+          const minha = m.playerId === eu;
+          const anterior = mensagens[i - 1];
+          const continua = anterior?.playerId === m.playerId && anterior.spectator === m.spectator;
+          const autor = jogadores.find((x) => x.id === m.playerId);
+          return (
+            <div key={m.id} className={`fala ${minha ? 'fala--minha' : ''} ${continua ? 'fala--continua' : ''}`}>
+              {!minha && (
+                <span className="fala-retrato">
+                  {!continua && autor && <Avatar personagem={autor.personagem} tamanho={28} />}
+                </span>
+              )}
+              <div className="fala-balao">
+                {!continua && (
+                  <span className="fala-autor" style={{ color: autor && !minha ? corDoNome(autor.personagem) : undefined }}>
+                    {minha ? 'Você' : m.nickname}
+                    {m.spectator && <span className="fala-assistindo"> (assistindo)</span>}
+                  </span>
+                )}
+                <span className="fala-texto">{m.text}</span>
+              </div>
+            </div>
+          );
+        })}
       </div>
-      <form
-        className="linha"
-        onSubmit={(e) => { e.preventDefault(); enviar(); }}
-      >
+      <form className="chat-envio" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <input
           value={texto}
           onChange={(e) => setTexto(e.target.value.slice(0, LIMITS.chatTextMax))}
@@ -76,8 +80,12 @@ export function Chat({
           disabled={silenciado}
           aria-label="Mensagem para a sala"
           maxLength={LIMITS.chatTextMax}
+          enterKeyHint="send"
+          autoComplete="off"
         />
-        <button type="submit" disabled={silenciado || texto.trim().length === 0}>Enviar</button>
+        <button type="submit" aria-label="Enviar" title="Enviar" disabled={silenciado || texto.trim().length === 0}>
+          <Icone nome="enviar" />
+        </button>
       </form>
     </div>
   );
