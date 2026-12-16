@@ -685,13 +685,15 @@ button.botao-bomba[data-sem-bomba] { filter: grayscale(0.85) brightness(0.72); }
    Fim de partida: uma folha por cima de tudo, com rolagem própria
    ------------------------------------------------------------------------- */
 
+/* Em pé a folha começa abaixo do cabeçalho: rodada, conversa e menu continuam à mão. */
 .fim {
-  grid-area: 1 / 1 / -1 / -1;
+  grid-area: 2 / 1 / -1 / -1;
+  position: relative;
   z-index: 5;
   min-width: 0;
   min-height: 0;
-  margin: calc(-1 * var(--seg-topo)) calc(-1 * var(--seg-dir)) calc(-1 * var(--seg-base)) calc(-1 * var(--seg-esq));
-  padding: var(--seg-topo) var(--seg-dir) 0 var(--seg-esq);
+  margin: 0 calc(-1 * var(--seg-dir)) calc(-1 * var(--seg-base)) calc(-1 * var(--seg-esq));
+  padding: 0 var(--seg-dir) 0 var(--seg-esq);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: rgba(7, 10, 22, 0.88);
@@ -704,9 +706,10 @@ button.botao-bomba[data-sem-bomba] { filter: grayscale(0.85) brightness(0.72); }
   width: min(100%, 580px);
   min-height: 100%;
   margin: 0 auto;
-  padding: 4px 14px 0;
+  padding: 8px 14px 0;
 }
-.fim-acoes-topo { display: flex; justify-content: flex-end; min-height: var(--toque); margin: 0 -8px -12px 0; }
+/* Só deitado a folha cobre o cabeçalho: lá ela traz os próprios botões, no mesmo canto. */
+.fim-acoes-topo { display: none; }
 
 .fim-campeao {
   --cor: var(--fogo-2);
@@ -788,6 +791,14 @@ button.botao-bomba[data-sem-bomba] { filter: grayscale(0.85) brightness(0.72); }
 .tabela .tabela-jogador { width: 100%; max-width: 0; padding-left: 10px; text-align: left; }
 .tabela-pessoa { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .tabela-pessoa .avatar { box-shadow: 0 0 0 2px var(--cor); }
+/* Celular: as quatro colunas de número apertam para o nome caber. */
+@media (max-width: 480px) {
+  .tabela th, .tabela td { padding: 6px 2px; }
+  .tabela thead th { font-size: 10px; letter-spacing: -0.01em; }
+  .tabela .tabela-jogador { padding-left: 8px; }
+  .tabela-pessoa { gap: 7px; }
+  .tabela tbody tr > :last-child, .tabela thead th:last-child { padding-right: 8px; }
+}
 .tabela-lugar { width: 12px; flex: none; color: var(--texto-fraco); font-weight: 800; text-align: center; }
 .tabela-vitorias { font-weight: 850 !important; font-size: var(--t-4); }
 .tabela tr[data-campeao] > * { background: var(--fogo-fundo); }
@@ -826,9 +837,11 @@ button.botao-bomba[data-sem-bomba] { filter: grayscale(0.85) brightness(0.72); }
 .fim-decisao {
   position: sticky;
   bottom: 0;
-  margin: auto -14px 0;
-  padding: 18px 14px calc(var(--seg-base) + 14px);
-  background: linear-gradient(to bottom, transparent, rgba(7, 10, 22, 0.96) 26%);
+  margin-top: auto;
+  padding: 10px 0 calc(var(--seg-base) + 14px);
+  /* Uma névoa escura atrás dos botões, sem aresta: a lista rola por baixo e some nela. */
+  background: rgba(7, 10, 22, 0.97);
+  box-shadow: 0 -10px 14px 8px rgba(7, 10, 22, 0.97);
 }
 .fim-botoes { display: grid; grid-template-columns: 1.25fr 1fr; align-items: start; gap: var(--e-2); }
 .fim-botoes button { padding: 0 10px; white-space: nowrap; }
@@ -1139,7 +1152,6 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
   border-radius: var(--r-lg);
   background: rgba(7, 10, 22, 0.9);
 }
-.partida[data-formato='largo'] .fim-acoes-topo { display: none; }
 .partida[data-formato='largo'] .fim-folha { padding-top: var(--e-5); }
 .partida[data-formato='largo'] .fim-decisao { padding-bottom: var(--e-4); }
 
@@ -1153,7 +1165,19 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
   row-gap: var(--e-2);
   width: min(100%, 860px);
 }
-.partida[data-formato='deitado'] .fim-acoes-topo { grid-column: 2; margin-bottom: -8px; }
+.partida[data-formato='deitado'] .fim {
+  grid-area: 1 / 1 / -1 / -1;
+  margin-top: calc(-1 * var(--seg-topo));
+  padding-top: var(--seg-topo);
+}
+.partida[data-formato='deitado'] .fim-acoes-topo {
+  display: flex;
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--seg-topo) + 4px);
+  right: calc(var(--seg-dir) + 4px);
+}
+.partida[data-formato='deitado'] .tabela { margin-top: 46px; }
 .partida[data-formato='deitado'] .fim-campeao { grid-column: 1; grid-row: 1 / 4; padding-top: var(--e-2); }
 .partida[data-formato='deitado'] .fim-campeao h2 { font-size: var(--t-6); }
 .partida[data-formato='deitado'] .fim-palco { width: 140px; height: 124px; }
@@ -1173,6 +1197,16 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
   .partida[data-formato='pe'] button.botao-bomba { --bomba: 132px; }
   .partida[data-formato='pe'] .controles { height: min(100%, 300px); margin-bottom: clamp(0px, calc((var(--p-base-alt) - 300px) * 0.3), 56px); }
   .partida[data-formato='pe'] .ficha { height: 32px; font-size: var(--t-3); }
+  /* A muralha aqui passa de 40 px: o aviso cabe nela no tamanho normal. */
+  .casca[data-tela='jogo'] .aviso {
+    max-width: min(100%, 440px);
+    padding: 8px 16px 8px 12px;
+    border-radius: var(--r-lg);
+    font-size: var(--t-3);
+    gap: 10px;
+  }
+  .casca[data-tela='jogo'] .aviso svg { width: 20px; height: 20px; }
+  .casca[data-tela='jogo'] { --avisos-topo: calc(var(--seg-topo) + var(--p-topo) + var(--p-placar) + 5px); }
 }
 
 /* Celular alto: sobra um vão entre a faixa do jogador e os controles, e é nele que o aviso cai,

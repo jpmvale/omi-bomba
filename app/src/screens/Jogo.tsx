@@ -9,13 +9,14 @@ import { Gaveta } from '../components/Gaveta';
 import { Icone } from '../components/Icone';
 import { quadroAnterior, quadroAtual, useArena } from '../jogo/arena';
 import { desenharArena, medir } from '../jogo/desenho';
+import { direcoesDoFantasma } from '../jogo/direcional';
 import { ligarControles, type Controle } from '../jogo/entrada';
 import { criarPrevisao, type Previsao } from '../jogo/previsao';
 import { FimDePartida } from './jogo/FimDePartida';
 import { vitorias, type NomeDe } from './jogo/frases';
 import { Menu } from './jogo/Menu';
 import { Contagem, FimDaRodada, Registro } from './jogo/Momentos';
-import { MeuEstado, Placar, direcoesDoFantasma } from './jogo/Placar';
+import { MeuEstado, Placar } from './jogo/Placar';
 import { useCalmo, useCanhoto, useFormato, useTelaAcesa, useTelaCheia, useToque } from './jogo/uso';
 
 type Enviar = (tipo: string, payload?: unknown) => void;
@@ -167,7 +168,7 @@ export function Jogo({
 
   const souHost = sala.hostId === eu;
   const nomeDe: NomeDe = (id) => (id === eu ? 'Você' : sala.players.find((p) => p.id === id)?.nickname ?? 'Alguém');
-  const eunaArena = jogo ? v.jogadores.find((j) => j.id === eu) : undefined;
+  const euNaArena = jogo ? v.jogadores.find((j) => j.id === eu) : undefined;
   const fechando = v.fase === 'JOGANDO' && v.passo >= v.fechaNoPasso;
   const conversa = (altura?: number) => (
     <Chat
@@ -202,7 +203,8 @@ export function Jogo({
       data-lado={canhoto ? 'canhoto' : 'destro'}
       data-fase={acabou ? 'FIM' : v.fase}
       data-fechando={fechando ? '' : undefined}
-      onContextMenu={(e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }}
+      // Toque longo não abre menu do navegador no meio da partida; o botão direito do mouse continua sendo de quem o usa.
+      onContextMenu={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === 'touch' && !(e.target instanceof HTMLInputElement)) e.preventDefault(); }}
     >
       <header className="p-topo">
         <div className="p-rodada">
@@ -222,7 +224,7 @@ export function Jogo({
       </div>
 
       <div className="p-meu">
-        {eunaArena && !acabou && <MeuEstado j={eunaArena} v={v} />}
+        {euNaArena && !acabou && <MeuEstado j={euNaArena} v={v} />}
         <Registro v={v} sala={sala} nomeDe={nomeDe} />
       </div>
 
@@ -232,12 +234,12 @@ export function Jogo({
             aoDirecionar={(d) => controle.current?.toque(d)}
             aoBomba={() => controle.current?.bomba()}
             canhoto={canhoto}
-            validas={direcoesDoFantasma(eunaArena)}
-            rotuloDaBomba={eunaArena && !eunaArena.vivo ? 'Arremessar bomba para dentro' : 'Soltar bomba'}
-            semBomba={eunaArena?.maldicao?.tipo === 'SEM_BOMBA'}
+            validas={euNaArena && !euNaArena.vivo && euNaArena.fantasma ? direcoesDoFantasma(euNaArena.fantasma.anel) : null}
+            rotuloDaBomba={euNaArena && !euNaArena.vivo ? 'Arremessar bomba para dentro' : 'Soltar bomba'}
+            semBomba={euNaArena?.maldicao?.tipo === 'SEM_BOMBA'}
           />
         )}
-        {base === 'teclado' && <DicaDeTeclado fantasma={eunaArena ? !eunaArena.vivo : false} />}
+        {base === 'teclado' && <DicaDeTeclado fantasma={euNaArena ? !euNaArena.vivo : false} />}
         {base === 'assistindo' && (
           <p className="p-assistindo">
             <Icone nome="olho" tamanho={22} />
@@ -323,7 +325,7 @@ function Relogio({ v }: { v: MatchView }) {
 /** Para quem joga no teclado: as teclas desenhadas, no lugar onde no celular ficam os controles. */
 function DicaDeTeclado({ fantasma }: { fantasma: boolean }) {
   return (
-    <div className="p-teclas" aria-label="Teclas: setas ou WASD para andar, espaço para a bomba">
+    <div className="p-teclas" role="note" aria-label="Teclas: setas ou WASD para andar, espaço para a bomba">
       <span className="p-teclas-grupo" aria-hidden>
         <span className="setas">
           <span className="tecla">↑</span>

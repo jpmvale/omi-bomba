@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { Dir } from '@omi-bomba/rules';
-import { HISTERESE, ZONA_MORTA, ZONA_MORTA_ANDANDO, direcaoDoToque, manipuloEm } from '../src/jogo/direcional';
+import { ALTURA, ANEL, LARGURA, sentidoNoAnel, type Dir } from '@omi-bomba/rules';
+import { HISTERESE, ZONA_MORTA, ZONA_MORTA_ANDANDO, direcaoDoToque, direcoesDoFantasma, manipuloEm } from '../src/jogo/direcional';
 
 const R = 80;
 
@@ -74,5 +74,25 @@ describe('manipuloEm', () => {
     expect(x).toBeCloseTo(40);
     expect(y).toBeCloseTo(0);
     expect(manipuloEm(0, 0, R)).toEqual([0, 0]);
+  });
+});
+
+describe('direcoesDoFantasma', () => {
+  it('toda seta que fica acesa move mesmo o fantasma (confere com o motor)', () => {
+    ANEL.forEach((_, i) => {
+      for (const d of direcoesDoFantasma(i)) {
+        const [x, y] = ANEL[i]!;
+        const canto = (x === 0 || x === LARGURA - 1) && (y === 0 || y === ALTURA - 1);
+        // No canto só uma das duas setas do lado anda; fora dele, todas as acesas andam.
+        if (!canto) expect(sentidoNoAnel(i, d), `casa ${i} (${x},${y}) ${d}`).not.toBeNull();
+      }
+    });
+  });
+
+  it('em cima e embaixo só os lados; nas laterais, as quatro', () => {
+    const emCima = ANEL.findIndex(([x, y]) => y === 0 && x === 5);
+    const naLateral = ANEL.findIndex(([x, y]) => x === 0 && y === 5);
+    expect(direcoesDoFantasma(emCima)).toEqual(['ESQUERDA', 'DIREITA']);
+    expect(direcoesDoFantasma(naLateral)).toHaveLength(4);
   });
 });

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { PublicPlayer, RoomView } from '@omi-bomba/protocol';
-import { ALCANCE_INICIAL, ALTURA, TICK_MS, anelEm, type Dir, type JogadorVisto, type MatchView } from '@omi-bomba/rules';
+import { ALCANCE_INICIAL, TICK_MS, type JogadorVisto, type MatchView } from '@omi-bomba/rules';
 import { Avatar } from '../../components/Avatar';
 import { corDoPersonagem } from '../../components/cores';
 import { Icone, type NomeDoIcone } from '../../components/Icone';
@@ -134,18 +134,4 @@ export function MeuEstado({ j, v }: { j: JogadorVisto; v: MatchView }) {
       )}
     </div>
   );
-}
-
-const LATERAIS: readonly Dir[] = ['CIMA', 'BAIXO', 'ESQUERDA', 'DIREITA'];
-const DEITADAS: readonly Dir[] = ['ESQUERDA', 'DIREITA'];
-
-/**
- * As direções que movem o fantasma onde ele está: nas bordas de cima e de
- * baixo, só ← e →; nas laterais, ↑ e ↓ (e ← → valem como subir e descer).
- * `null` para quem está vivo: todas valem.
- */
-export function direcoesDoFantasma(j: JogadorVisto | undefined): readonly Dir[] | null {
-  if (!j || j.vivo || !j.fantasma) return null;
-  const [, y] = anelEm(j.fantasma.anel);
-  return y === 0 || y === ALTURA - 1 ? DEITADAS : LATERAIS;
 }

@@ -17,7 +17,7 @@
  *   Meia-volta (direita → esquerda) não tem folga: é um gesto inequívoco.
  */
 
-import type { Dir } from '@omi-bomba/rules';
+import { ALTURA, anelEm, type Dir } from '@omi-bomba/rules';
 
 /** Fração do raio do desenho: dentro dela, parado, o dedo não pede direção. */
 export const ZONA_MORTA = 0.2;
@@ -60,4 +60,17 @@ export function manipuloEm(dx: number, dy: number, raio: number, curso = 0.3): [
   const maximo = raio * curso;
   if (distancia <= maximo || distancia === 0) return [dx, dy];
   return [(dx / distancia) * maximo, (dy / distancia) * maximo];
+}
+
+const TODAS: readonly Dir[] = ['CIMA', 'BAIXO', 'ESQUERDA', 'DIREITA'];
+const DEITADAS: readonly Dir[] = ['ESQUERDA', 'DIREITA'];
+
+/**
+ * As direções que movem o fantasma na casa `anel` da borda: nas fileiras de
+ * cima e de baixo, só ← e →; nas laterais, ↑ e ↓ (e ← → valem como subir e
+ * descer — é regra do motor). O direcional apaga as setas que não fazem nada.
+ */
+export function direcoesDoFantasma(anel: number): readonly Dir[] {
+  const [, y] = anelEm(anel);
+  return y === 0 || y === ALTURA - 1 ? DEITADAS : TODAS;
 }
