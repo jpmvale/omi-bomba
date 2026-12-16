@@ -123,7 +123,9 @@ export function Retrato({
     <canvas
       ref={ref}
       aria-hidden
-      style={{ width: tamanho, height: tamanho, flex: `0 0 ${tamanho}px`, opacity: apagado ? 0.35 : 1, filter: apagado ? 'grayscale(1)' : undefined }}
+      // Apagado: 0,55 e quase cinza. Com 0,35 e cinza total o boneco de 20–28 px (a vítima no registro
+      // de abates) virava uma mancha sobre a noite, e é justamente ali que importa saber quem é.
+      style={{ width: tamanho, height: tamanho, flex: `0 0 ${tamanho}px`, opacity: apagado ? 0.55 : 1, filter: apagado ? 'grayscale(0.85)' : undefined }}
     />
   );
 }

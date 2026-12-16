@@ -751,8 +751,8 @@ button.botao-bomba[data-sem-bomba] { filter: grayscale(0.85) brightness(0.72); }
 .fim-palco {
   display: grid;
   place-items: center;
-  width: 164px;
-  height: 148px;
+  width: 180px;
+  height: 160px;
   background:
     radial-gradient(ellipse 50% 14% at 50% 88%, rgba(0, 0, 0, 0.45), transparent 70%),
     radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--cor) 42%, transparent), transparent 68%);

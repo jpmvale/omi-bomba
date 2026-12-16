@@ -5,6 +5,7 @@ import { Avatar } from '../../components/Avatar';
 import { corDoNome, corDoPersonagem } from '../../components/cores';
 import { Icone } from '../../components/Icone';
 import { Retrato } from '../../components/Retrato';
+import { useMidia } from '../../components/useMidia';
 import { vitorias, type NomeDe } from './frases';
 import { LinhaDeAbate } from './Momentos';
 
@@ -41,6 +42,10 @@ export function FimDePartida({ v, sala, eu, souHost, nomeDe, enviar, registroAbe
   const campeao = sala.players.find((p) => p.id === v.campeao);
   const host = sala.players.find((p) => p.id === sala.hostId);
   const feitas = campeao ? v.placar[campeao.id] ?? 0 : 0;
+  // A pose de vitória enquadra braços erguidos e pulo: no mesmo quadro o corpo sai menor que o do
+  // retrato parado. 156 devolve ao campeão o porte do herói da home; em tela baixa (celular
+  // deitado, 360×640) a tabela precisa da altura e ele fica com 132.
+  const baixo = useMidia('(max-height: 660px)');
   return (
     <section className="fim" aria-label="Fim da partida">
       <div className="fim-folha">
@@ -52,7 +57,7 @@ export function FimDePartida({ v, sala, eu, souHost, nomeDe, enviar, registroAbe
               {CONFETE.map((estilo, i) => <i key={i} style={estilo} />)}
             </div>
             <span className="fim-palco">
-              <Retrato personagem={campeao.personagem} tamanho={132} pose="vitoria" animado />
+              <Retrato personagem={campeao.personagem} tamanho={baixo ? 132 : 156} pose="vitoria" animado />
             </span>
             <span className="fim-selo"><Icone nome="trofeu" tamanho={16} /> {v.endReason === 'VITORIA' ? 'Campeão da partida' : 'Na frente quando encerrou'}</span>
             <h2 style={{ color: corDoNome(campeao.personagem) }}>
