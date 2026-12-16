@@ -51,10 +51,11 @@ export function direcaoDoToque(dx: number, dy: number, raio: number, atual: Dir 
 }
 
 /**
- * Onde desenhar o manípulo: segue o dedo, mas não sai do prato. Devolve o
- * deslocamento em pixels a partir do centro.
+ * Onde desenhar o manípulo: segue o dedo, mas não sai do prato nem cobre a
+ * seta acesa (o curso para antes dela). Devolve o deslocamento em pixels a
+ * partir do centro.
  */
-export function manipuloEm(dx: number, dy: number, raio: number, curso = 0.46): [number, number] {
+export function manipuloEm(dx: number, dy: number, raio: number, curso = 0.3): [number, number] {
   const distancia = Math.hypot(dx, dy);
   const maximo = raio * curso;
   if (distancia <= maximo || distancia === 0) return [dx, dy];

@@ -110,10 +110,10 @@ export function Controles({
       >
         <div ref={prato} className="dir-prato" data-dir="" data-validas={validas ? validas.join(' ') : undefined} aria-hidden>
           <svg className="dir-setas" viewBox="0 0 100 100" focusable="false">
-            <path className="dir-seta" data-d="CIMA" d="M50 9l11 13H39z" />
-            <path className="dir-seta" data-d="BAIXO" d="M50 91L39 78h22z" />
-            <path className="dir-seta" data-d="ESQUERDA" d="M9 50l13-11v22z" />
-            <path className="dir-seta" data-d="DIREITA" d="M91 50L78 61V39z" />
+            <path className="dir-seta" data-d="CIMA" d="M50 6l11 12H39z" />
+            <path className="dir-seta" data-d="BAIXO" d="M50 94L39 82h22z" />
+            <path className="dir-seta" data-d="ESQUERDA" d="M6 50l12-11v22z" />
+            <path className="dir-seta" data-d="DIREITA" d="M94 50L82 61V39z" />
           </svg>
           <span ref={manipulo} className="dir-manipulo" />
         </div>

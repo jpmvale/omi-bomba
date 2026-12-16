@@ -9,7 +9,8 @@
 //
 // perfis: lista separada por vírgula entre desktop, celular, paisagem, pequeno (padrão: todos).
 // Gera, por perfil: home, regras, lobby, jogo-contagem, jogo-1..N (durante a partida),
-// e fim (quando a partida acaba dentro do tempo).
+// jogo-menu (o menu da partida aberto), jogo-fim-rodada e fim (quando a partida acaba
+// dentro do tempo).
 // O servidor precisa estar de pé (PORT=3100 npm start, com `npm run build:client` feito antes).
 
 import { createRequire } from 'node:module';
@@ -83,15 +84,25 @@ for (const nome of pedidos) {
   await foto('jogo-2');
   await page.waitForTimeout(350);
   await foto('jogo-3');
+  // O menu da partida (conversa, som, regras, sair, encerrar): abre, fotografa e fecha.
+  await page.getByRole('button', { name: 'Menu da partida' }).first().click();
+  await page.waitForTimeout(450);
+  await foto('jogo-menu');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(350);
   for (let i = 4; i <= 9; i++) {
     await page.waitForTimeout(2500);
     await foto(`jogo-${i}`);
   }
-  // Espera o fim da partida (os bots se resolvem), até um teto.
+  // Espera o fim da partida (os bots se resolvem), até um teto. A faixa do fim
+  // da rodada aparece uns segundos antes da folha do fim.
   try {
-    await page.getByText(/venceu a partida|Partida encerrada/).first().waitFor({ timeout: 150_000 });
+    await page.locator('.rodada-fim').first().waitFor({ timeout: 150_000 });
+    await page.waitForTimeout(600);
+    await foto('jogo-fim-rodada');
+    await page.getByRole('region', { name: 'Fim da partida' }).waitFor({ timeout: 30_000 });
     await page.waitForTimeout(1200);
-    await foto('fim', { fullPage: true });
+    await foto('fim');
   } catch {
     console.log(`${nome}: a partida não acabou no tempo; sem captura do fim`);
     await foto('jogo-tarde');
