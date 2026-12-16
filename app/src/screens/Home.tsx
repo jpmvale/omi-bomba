@@ -123,7 +123,7 @@ export function Home({
 
         {codigoDoConvite ? (
           <div className="pilha">
-            <button type="submit" className="grande bloco" disabled={!podeAgir}>
+            <button type="submit" className="grande bloco" disabled={!podeAgir} aria-busy={ocupado || undefined}>
               Entrar na sala
             </button>
             <button type="button" className="fantasma bloco" disabled={!podeAgir} onClick={() => aoCriar(eu)}>
@@ -132,7 +132,7 @@ export function Home({
           </div>
         ) : (
           <>
-            <button type="submit" className="grande bloco" disabled={!podeAgir}>
+            <button type="submit" className="grande bloco" disabled={!podeAgir} aria-busy={ocupado || undefined}>
               Criar sala
             </button>
             <div className="divisor">ou entre com o código</div>

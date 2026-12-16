@@ -31,6 +31,9 @@ function telaDe(e: Estado): Tela {
  * cruzada com a que entra. Onde não existe, ou para quem pediu menos
  * movimento, a tela nova só é montada (com a animação de `.tela`, ou nenhuma).
  */
+/** Quanto a home espera pela sala antes de dar lugar ao "Entrando na sala…". */
+const ESPERA_DA_SALA_MS = 400;
+
 const transiciona = (): boolean =>
   typeof document.startViewTransition === 'function'
   && document.visibilityState === 'visible'
@@ -46,21 +49,41 @@ function useEstadoVisto(): Estado {
   const estado = useEstado();
   const [visto, setVisto] = useState(estado);
   const trocando = useRef(false);
+  /** Desde quando a home está segurando a tela à espera da sala (ver abaixo). */
+  const segurandoDesde = useRef<number | null>(null);
 
   useLayoutEffect(() => {
     if (visto === estado || trocando.current) return;
-    if (telaDe(visto) === telaDe(estado) || !transiciona()) { setVisto(estado); return; }
-    trocando.current = true;
-    const acabar = () => { trocando.current = false; setVisto(ler()); };
-    try {
-      const t = document.startViewTransition(() => { flushSync(() => setVisto(ler())); });
-      // Transição pulada (aba escondida, outra por cima) rejeita estas promessas: não é erro.
-      t.ready.catch(() => {});
-      t.finished.catch(() => {});
-      t.updateCallbackDone.then(acabar, acabar);
-    } catch {
-      acabar();
+    const trocar = () => {
+      segurandoDesde.current = null;
+      if (telaDe(visto) === telaDe(ler()) || !transiciona()) { setVisto(ler()); return; }
+      trocando.current = true;
+      const acabar = () => { trocando.current = false; setVisto(ler()); };
+      try {
+        const t = document.startViewTransition(() => { flushSync(() => setVisto(ler())); });
+        // Transição pulada (aba escondida, outra por cima) rejeita estas promessas: não é erro.
+        t.ready.catch(() => {});
+        t.finished.catch(() => {});
+        t.updateCallbackDone.then(acabar, acabar);
+      } catch {
+        acabar();
+      }
+    };
+    // Da home para a sala o estado passa por "entrando" enquanto o primeiro retrato da sala não
+    // chega, o que costuma levar bem menos que a própria transição. Mostrar esse intervalo era
+    // apagar a home para uma tela vazia e só então acender a sala: um pisca no primeiro clique
+    // do jogo. A home fica no lugar até a sala chegar (uma troca só); o "Entrando na sala…" só
+    // aparece se a espera passar de `ESPERA_DA_SALA_MS`.
+    if (telaDe(visto) === 'home' && telaDe(estado) === 'entrando') {
+      segurandoDesde.current ??= performance.now();
+      const falta = ESPERA_DA_SALA_MS - (performance.now() - segurandoDesde.current);
+      if (falta > 0) {
+        const t = setTimeout(trocar, falta);
+        return () => clearTimeout(t);
+      }
     }
+    trocar();
+    return undefined;
   }, [estado, visto]);
 
   return visto;
@@ -307,7 +330,9 @@ export function App() {
         <Home
           codigoDoConvite={convite}
           identidade={sessao.identidadeGuardada()}
-          ocupado={ocupado}
+          // A tela pode estar um passo atrás da loja (a home esperando a sala chegar): nesse
+          // intervalo ela continua à vista, mas não aceita um segundo "Criar sala".
+          ocupado={ocupado || ler().tela !== 'home'}
           aoCriar={(i) => void criar(i)}
           aoEntrar={(c, i) => void juntar(c, i)}
           aoAbrirRegras={() => setRegras(true)}

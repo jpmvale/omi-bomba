@@ -425,9 +425,10 @@ function Assento({
         <span className="assento-papel">
           {/* "você" mora na linha de baixo: a de cima é toda do apelido, que em 360 px precisa dela. */}
           {souEu && <span className="selo selo--fogo">você</span>}
-          {p.bot && <><Icone nome="robo" tamanho={14} />bot {NOME_DIFICULDADE[p.bot.difficulty]}</>}
-          {!p.bot && anfitriao && <><Icone nome="coroa" tamanho={14} />anfitrião</>}
-          {!p.bot && !anfitriao && caiu && <><Icone nome="semSinal" tamanho={14} />caiu</>}
+          {/* Ícone e palavra andam juntos: no pedestal estreito a coroa ficava numa linha e "anfitrião" na outra. */}
+          {p.bot && <span className="assento-papel-par"><Icone nome="robo" tamanho={14} />bot {NOME_DIFICULDADE[p.bot.difficulty]}</span>}
+          {!p.bot && anfitriao && <span className="assento-papel-par"><Icone nome="coroa" tamanho={14} />anfitrião</span>}
+          {!p.bot && !anfitriao && caiu && <span className="assento-papel-par"><Icone nome="semSinal" tamanho={14} />caiu</span>}
           {!p.bot && !anfitriao && !caiu && NOME_DO_PERSONAGEM[p.personagem]}
           {p.silenciado && ' · silenciado'}
         </span>

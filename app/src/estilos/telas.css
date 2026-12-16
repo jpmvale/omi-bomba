@@ -520,6 +520,7 @@ button.convite-teclas .tecla { --tecla: 42px; background: var(--texto); color: v
 .assento--vago .assento-nome { color: var(--texto-medio); font-weight: 650; }
 .assento-papel { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-width: 0; color: var(--texto-fraco); font-size: var(--t-2); line-height: 1.3; }
 .assento-papel .selo { margin-right: 2px; }
+.assento-papel-par { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 /* "Mande o link ou chame um bot" quebra em 390 px: equilibrada, a segunda linha não fica só com "bot". */
 .assento--vago .assento-papel { text-wrap: balance; }
 @media (max-width: 399px) {
@@ -681,6 +682,15 @@ button.menu-item { justify-content: flex-start; min-height: 52px; gap: var(--e-3
   .assento > button.icone { --b-fundo: transparent; }
   .assento-texto { flex: 0 0 auto; align-items: center; width: 100%; }
   .assento-nome { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+  /* No pedestal sobra altura e falta largura: o apelido comprido usa duas linhas em vez de reticências. */
+  .assento-nome .corta {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
   .assento-papel { justify-content: center; text-align: center; }
   .assento-estado, .assento--vago .assento-acao { margin-top: auto; }
   .assento > button.icone { position: absolute; top: 4px; right: 4px; }

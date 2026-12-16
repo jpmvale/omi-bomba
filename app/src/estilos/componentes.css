@@ -61,6 +61,15 @@ button:disabled {
   --b-luz: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   cursor: not-allowed;
 }
+/* Ocupado (`aria-busy`): desabilitado porque a ação já está a caminho, não porque falte algo.
+ * Continua aceso: apagar o botão por um instante e trocar de tela logo depois era um pisca. */
+button[aria-busy='true']:disabled {
+  --b-fundo: var(--grad-fogo);
+  --b-cor: var(--sobre-fogo);
+  --b-base: var(--fogo-base);
+  --b-luz: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  cursor: progress;
+}
 
 /* Secundário frio: a ação que convida, mas não é a principal da tela. */
 button.frio {
