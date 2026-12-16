@@ -70,6 +70,9 @@ const DESTAQUE_SOME_MS = 1400;
 /** A ponta do enfeite da cabeça fica a este tanto de casa acima do centro (o combinado com o boneco). */
 const TOPO_DO_BONECO = 0.78;
 
+/** A caveira da maldição flutua este tanto de casa acima da ponta do enfeite: no balanço ele chega a 0,83 e encostava nela. */
+const FOLGA_DA_CAVEIRA = 0.17;
+
 /** Quando se viu a contagem pela última vez: o destaque de "você" se apaga a partir daí. */
 let contagemVistaEm = -1e9;
 
@@ -306,7 +309,7 @@ export function desenharArena(
       bolha(ctx, b.cx, b.cy, casa, agora, limitar((b.j.protegidoAte - passoAgora) / PROTECAO_AO_VOLTAR), calmo);
     }
     if (b.j.maldicao) {
-      const y = b.pose.tipo === 'carregando' ? topo - casa * 0.3 : topo;
+      const y = (b.pose.tipo === 'carregando' ? topo - casa * 0.3 : topo) - casa * FOLGA_DA_CAVEIRA;
       caveiraSobreACabeca(ctx, b.cx, y, casa, agora, b.j.maldicao.atePasso - passoAgora < 40, calmo);
     }
   }

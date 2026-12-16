@@ -50,6 +50,8 @@ html[data-partida], html[data-partida] body {
     calc(100vw * 13 / 15),
     calc(var(--p-vh) - var(--seg-topo) - var(--seg-base) - var(--p-topo) - var(--p-placar) - var(--p-meu) - var(--p-base-min))
   );
+  /* O que sobra para a base (em pé): os controles sobem um pouco quando há folga. */
+  --p-base-alt: calc(var(--p-vh) - var(--seg-topo) - var(--seg-base) - var(--p-topo) - var(--p-placar) - var(--p-arena-alt) - var(--p-meu));
   --avisos-topo: calc(var(--seg-topo) + var(--p-topo) + var(--p-placar) + var(--p-arena-alt) + 3px);
   --avisos-base: auto;
   --avisos-alinha: center;
@@ -420,7 +422,9 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
   align-items: stretch;
   justify-content: space-between;
   width: 100%;
-  height: min(100%, 250px);
+  height: min(100%, 268px);
+  /* Em tela alta o polegar descansa um pouco acima da beirada: os controles sobem um terço da folga. */
+  margin-bottom: clamp(0px, calc((var(--p-base-alt) - 268px) * 0.3), 56px);
 }
 .controles[data-lado='canhoto'] { flex-direction: row-reverse; }
 
@@ -440,7 +444,7 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
 .dir-prato {
   --giro: 0deg;
   position: relative;
-  height: min(100% - 4px, 172px);
+  height: min(100% - 4px, 188px);
   aspect-ratio: 1;
   border-radius: 50%;
   background:
@@ -1078,7 +1082,7 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
 .partida[data-formato='largo'] .p-teclas,
 .partida[data-formato='largo'] .p-assistindo { flex: 1; margin: 0; justify-content: space-around; }
 .partida[data-formato='largo'] .p-teclas .tecla { --tecla: 28px; }
-.partida[data-formato='largo'] .controles { height: 100%; }
+.partida[data-formato='largo'] .controles { height: 100%; margin-bottom: 0; }
 .partida[data-formato='largo'] .dir-prato { height: min(100% - 4px, 176px); }
 .partida[data-formato='largo'] .direcional { padding: 0 0 4px 8px; }
 .partida[data-formato='largo'] .bomba-zona { padding: 0 16px 12px 0; }
@@ -1136,7 +1140,7 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
   .partida[data-formato='pe'] .pips { align-self: start; }
   .partida[data-formato='pe'] .dir-prato { height: min(100% - 4px, 210px); }
   .partida[data-formato='pe'] button.botao-bomba { --bomba: 132px; }
-  .partida[data-formato='pe'] .controles { height: min(100%, 300px); }
+  .partida[data-formato='pe'] .controles { height: min(100%, 300px); margin-bottom: clamp(0px, calc((var(--p-base-alt) - 300px) * 0.3), 56px); }
   .partida[data-formato='pe'] .ficha { height: 32px; font-size: var(--t-3); }
 }
 
