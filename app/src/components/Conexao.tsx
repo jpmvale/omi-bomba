@@ -11,7 +11,8 @@ export function FaixaConexao({ estado }: { estado: EstadoConexao }) {
   return (
     <div className="faixa-conexao" role="status">
       <Icone nome={estado === 'CONECTANDO' ? 'girar' : 'semSinal'} tamanho={16} className={estado === 'CONECTANDO' ? 'girando' : ''} />
-      {estado === 'CONECTANDO' ? 'Conectando…' : 'Conexão caiu. Reconectando…'}
+      {/* A causa vai num `span` à parte: no cabeçalho estreito da partida só cabe o "Reconectando…". */}
+      {estado === 'CONECTANDO' ? 'Conectando…' : <span><span className="faixa-conexao-causa">Conexão caiu. </span>Reconectando…</span>}
     </div>
   );
 }

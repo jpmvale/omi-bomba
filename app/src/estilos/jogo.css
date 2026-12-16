@@ -120,8 +120,32 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
   }
 }
 
-/* A faixa de reconexão não tem fluxo para empurrar aqui: fica por cima do cabeçalho. */
-.casca[data-tela='jogo'] .faixa-conexao { position: fixed; top: 0; left: 0; right: 0; }
+/* A faixa de reconexão não tem fluxo para empurrar aqui, e de ponta a ponta ela cobria o
+ * cabeçalho inteiro: o menu (por onde se sai da sala) ficava atrás dela justo quando a conexão
+ * cai. Na partida ela é uma pílula no alto: em pé cobre só o relógio, que parado não diz nada;
+ * deitado e em tela larga pousa na muralha do alto da arena. */
+.casca[data-tela='jogo'] .faixa-conexao {
+  position: fixed;
+  top: calc(var(--seg-topo) + 7px);
+  left: 0;
+  right: 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin-inline: auto;
+  padding: 7px 14px 7px 11px;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px rgba(255, 201, 77, 0.35), var(--sombra-2);
+}
+@media (max-width: 599px) {
+  .casca[data-tela='jogo'] .faixa-conexao-causa { display: none; }
+}
+@media (min-width: 900px) and (min-height: 541px) {
+  .casca[data-tela='jogo'] .faixa-conexao {
+    top: calc(var(--seg-topo) + var(--p-respiro) + 6px);
+    left: calc(var(--seg-esq) + var(--p-respiro));
+    right: calc(var(--seg-dir) + var(--p-lado-larg) + 2 * var(--p-respiro));
+  }
+}
 
 /* ---------------------------------------------------------------------------
    A folha e as áreas
