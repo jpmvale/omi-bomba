@@ -73,7 +73,9 @@ export function FimDaRodada({ v, sala, eu, nomeDe, grande = false }: {
         <div className="rodada-fim-texto">
           <strong>{vencedor ? (id === eu ? 'Você venceu a rodada!' : `${vencedor.nickname} venceu a rodada`) : 'Empate!'}</strong>
           {vencedor ? <Pips feitas={feitas} alvo={v.options.vitorias} novo /> : <span className="rodada-fim-sub">Ninguém pontua.</span>}
-          <span className="rodada-fim-sub">
+          {/* A contagem muda a cada segundo dentro de uma região viva: quem ouve a tela escutaria
+              "em 3", "em 2", "em 1" por cima do resultado. A próxima rodada já se anuncia na contagem dela. */}
+          <span className="rodada-fim-sub" aria-hidden={decidiu ? undefined : true}>
             {decidiu ? 'Fechou a partida!' : s > 0 ? `Rodada ${v.rodada + 1} em ${s}…` : `Rodada ${v.rodada + 1}…`}
           </span>
         </div>

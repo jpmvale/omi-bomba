@@ -17,6 +17,7 @@ body {
   font-family: var(--fonte);
   font-size: var(--t-3);
   line-height: 1.5;
+  min-height: 100vh;
   min-height: 100dvh;
   /* Nenhuma tela rola na horizontal em 360 px. */
   overflow-x: hidden;

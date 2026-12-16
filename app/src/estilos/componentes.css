@@ -504,6 +504,7 @@ input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 600; }
   align-items: center;
   justify-content: center;
   gap: var(--e-4);
+  min-height: 60vh;
   min-height: 60dvh;
   color: var(--texto-medio);
   font-weight: 650;

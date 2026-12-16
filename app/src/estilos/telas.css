@@ -8,6 +8,7 @@
 
 .casca {
   position: relative;
+  min-height: 100vh;
   min-height: 100dvh;
   isolation: isolate;
 }
@@ -166,6 +167,7 @@
   gap: var(--e-4);
   width: 100%;
   max-width: 480px;
+  min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
   padding:
@@ -636,6 +638,7 @@ button.menu-item { justify-content: flex-start; min-height: 52px; gap: var(--e-3
   .sala {
     gap: var(--e-5);
     /* Em monitor alto a sala fica no meio da altura, em vez de grudada no topo. */
+    min-height: 100vh;
     min-height: 100dvh;
     padding-inline: calc(var(--seg-esq) + 24px) calc(var(--seg-dir) + 24px);
   }

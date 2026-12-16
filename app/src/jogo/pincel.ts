@@ -72,11 +72,21 @@ export function carimbo(chave: string, largura: number, altura: number, desenhar
   return c;
 }
 
-/** Quem pediu menos movimento ao sistema: sem tremor, quase sem partícula. */
+/**
+ * Quem pediu menos movimento ao sistema: sem tremor, quase sem partícula.
+ * A consulta é feita uma vez e acompanhada: quem liga ou desliga a opção no
+ * meio da partida não precisa recarregar (a tela já acompanha, com `useCalmo`).
+ */
 let calmo: boolean | null = null;
+let consulta: MediaQueryList | null = null;
 export function movimentoReduzido(): boolean {
   if (calmo === null) {
-    calmo = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof matchMedia !== 'function') return false;
+    if (!consulta) {
+      consulta = matchMedia('(prefers-reduced-motion: reduce)');
+      consulta.addEventListener?.('change', (e) => { calmo = e.matches; });
+    }
+    calmo = consulta.matches;
   }
   return calmo;
 }
