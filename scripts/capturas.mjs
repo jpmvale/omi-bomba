@@ -38,9 +38,18 @@ for (const nome of pedidos) {
   const erros = [];
   page.on('pageerror', (e) => erros.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
+  let cdp = null;
   const foto = async (rotulo, opts = {}) => {
     await page.screenshot({ path: `${saida}/${nome}-${rotulo}.png`, ...opts });
     console.log(`${nome}-${rotulo}.png`);
+    // A foto de página inteira de uma tela mais alta que a janela (a sala, no celular)
+    // desliga a emulação de toque do Chromium: `(pointer: coarse)` passa a dar falso, e a
+    // partida apareceria com as teclas no lugar dos controles de toque. Religa.
+    // A sessão fica aberta até o fim: fechá-la desfaz o que ela ligou.
+    if (opts.fullPage && perfil.hasTouch) {
+      cdp ??= await ctx.newCDPSession(page);
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    }
   };
   const clicar = async (texto) => page.getByRole('button', { name: texto, exact: false }).first().click();
 

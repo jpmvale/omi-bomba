@@ -43,13 +43,14 @@ export const useCalmo = (): boolean => useConsulta('(prefers-reduced-motion: red
 /**
  * Mostrar os controles de toque?
  *
- * Sim de saída onde o dedo é o ponteiro principal (celular, tablet). Em
- * notebook com tela de toque o principal é o mouse: lá os controles só
+ * Sim de saída onde o dedo é o ponteiro principal (celular, tablet) — ou onde
+ * há dedo e nada que paire (celular com caneta, que se declara ponteiro fino).
+ * Em notebook com tela de toque o principal é o mouse: lá os controles só
  * aparecem depois do primeiro toque de verdade na tela — quem joga no teclado
  * não perde um pedaço da arena para um direcional que nunca vai usar.
  */
 export function useToque(): boolean {
-  const dedoPrincipal = useConsulta('(pointer: coarse)');
+  const dedoPrincipal = useConsulta('(pointer: coarse), (any-pointer: coarse) and (hover: none)');
   const [tocou, setTocou] = useState(false);
   useEffect(() => {
     if (dedoPrincipal || tocou) return;
