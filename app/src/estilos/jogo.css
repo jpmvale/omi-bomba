@@ -969,6 +969,12 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
 .partida[data-formato='deitado'] .meu,
 .partida[data-formato='deitado'] .poderes { flex-wrap: wrap; flex: 0 1 auto; }
 .partida[data-formato='deitado'] .ficha { height: 24px; }
+/* Na faixa estreita do celular pequeno a caveira escrita não cabe com o desenho: fica o nome e o tempo. */
+.partida[data-formato='deitado'] .p-meu { container-type: inline-size; }
+@container (max-width: 150px) {
+  .ficha--escrita { gap: 3px; padding: 0 8px; font-size: 11.5px; }
+  .ficha--escrita canvas { display: none; }
+}
 .partida[data-formato='deitado'] .meu-dica { align-items: flex-start; font-size: 11px; }
 .partida[data-formato='deitado'] .registro-vivo { justify-content: flex-start; flex-wrap: wrap; max-height: 26px; }
 
