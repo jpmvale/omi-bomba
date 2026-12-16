@@ -177,6 +177,7 @@ function iniciarRodada(m: MatchState, rodada: number): MatchState {
       protegidoAte: 0,
       entradaSeq: 0,
       entradaPasso: 0,
+      paraAoSoltar: false,
     };
   });
   // A numeração das entradas atravessa as rodadas: o cliente não recomeça a dele.
@@ -185,6 +186,7 @@ function iniciarRodada(m: MatchState, rodada: number): MatchState {
     if (antes) {
       j.entradaSeq = antes.entradaSeq;
       j.entradaPasso = antes.entradaPasso;
+      j.paraAoSoltar = antes.paraAoSoltar;
     }
   }
   // A lista volta para a ordem da partida: o desenho e o placar não dançam.
@@ -264,7 +266,8 @@ export function aplicarEntrada(
   const rumo = j.mov && j.maldicao?.tipo === 'INVERTIDO' ? OPOSTA[j.mov.dir] : j.mov?.dir;
   const novoToque =
     opcoes.guardarToque === true && j.vivo && entrada.dir !== null && entrada.dir !== j.querDir && entrada.dir !== rumo;
-  if (!novaSeq && !novoToque && j.querDir === entrada.dir && (!entrada.bomba || j.querBomba)) return m;
+  const gente = opcoes.guardarToque === true;
+  if (!novaSeq && !novoToque && j.querDir === entrada.dir && (!entrada.bomba || j.querBomba) && j.paraAoSoltar === gente) return m;
   return {
     ...m,
     jogadores: m.jogadores.map((x) =>
@@ -276,6 +279,7 @@ export function aplicarEntrada(
             toque: novoToque ? { dir: entrada.dir!, ate: m.passo + TOQUE_PASSOS } : x.toque,
             entradaSeq: novaSeq ? entrada.seq! : x.entradaSeq,
             entradaPasso: novaSeq ? m.passo : x.entradaPasso,
+            paraAoSoltar: gente,
           }
         : x,
     ),

@@ -28,8 +28,9 @@ números vêm de `packages/rules/src/constantes.ts`, e mudar um deles é mudar u
 
 ## Andar
 
-- **RN-20** Anda de casa em casa nas 4 direções, enquanto a tecla estiver apertada. Soltar
-  termina a casa em que está (ninguém para entre duas casas).
+- **RN-20** Anda nas 4 direções enquanto a tecla estiver apertada e para onde está ao
+  soltar, mesmo entre duas casas. A casa de quem está entre duas é a mais perto (é onde
+  vai a bomba que soltar e onde o fogo o pega). O bot termina a casa em que está.
 - **RN-21** Voltar no sentido contrário é na hora, e para no centro da casa a que voltou;
   virar para o lado só acontece no centro de uma casa.
 - **RN-24** A tecla apertada vale por 0,3 s mesmo se for solta antes: o toque rápido de
@@ -37,8 +38,10 @@ números vêm de `packages/rules/src/constantes.ts`, e mudar um deles é mudar u
   tecla que se segurava não cancela a curva pedida). Só vale para gente; o bot decide a
   cada passo.
 - **RN-26** A curva pedida um pouco **depois** da esquina também vale: andando, quem aperta
-  para o lado até meia casa depois do centro em que dava para virar, sem saída para aquele
-  lado na casa da frente, recua até a esquina e vira nela. Só a tecla apertada agora pede
+  para o lado depois do centro em que dava para virar, sem saída para aquele lado na casa
+  da frente, recua até a esquina e vira nela. Seguindo com a tecla do rumo apertada, só até
+  meia casa (depois disso o toque leva à esquina seguinte); parado entre duas casas, a
+  esquina mais perto com saída. Só a tecla apertada agora pede
   isso (a que já vinha segurada não puxa ninguém de volta), não passa por cima da bomba que
   acabou de soltar e, como o RN-24, só vale para gente.
 - **RN-25** O próprio boneco obedece na hora na tela de quem joga; o servidor confirma e,

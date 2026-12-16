@@ -49,6 +49,8 @@ export interface Previsto {
   olhando: Dir;
   /** De 0 a 1: quanto da casa já andou (para a animação dos pés). */
   anda: number;
+  /** Está saindo do lugar agora: parado entre duas casas tem `anda` e não anda. */
+  andando: boolean;
 }
 
 /** Quanto o desenho guarda de história: 10 s. */
@@ -176,7 +178,7 @@ export function criarPrevisao(eu: string, inicio = performance.now()): Previsao 
       const x = alvo[0] + desvio[0];
       const y = alvo[1] + desvio[1];
       desenhado = [x, y];
-      return { x, y, olhando: corpo.olhando, anda: corpo.mov ? corpo.mov.progresso / UNIDADE : 0 };
+      return { x, y, olhando: corpo.olhando, anda: corpo.mov ? corpo.mov.progresso / UNIDADE : 0, andando: antes[0] !== depois[0] || antes[1] !== depois[1] };
     },
   };
 }
@@ -192,6 +194,8 @@ function copiar(s: JogadorVisto, passoDoServidor: number, base: number): Andante
     toque: s.toque ? { dir: s.toque.dir, ate: s.toque.ate - passoDoServidor + base } : null,
     maldicao: s.maldicao,
     velocidade: s.velocidade,
+    // Quem joga por esta tela é gente: soltando, para onde está.
+    paraAoSoltar: true,
   };
 }
 

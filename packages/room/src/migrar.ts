@@ -37,6 +37,7 @@ export function migrarSala(sala: Room): Room {
       protegidoAte: j.protegidoAte ?? 0,
       entradaSeq: j.entradaSeq ?? 0,
       entradaPasso: j.entradaPasso ?? 0,
+      paraAoSoltar: j.paraAoSoltar ?? false,
     })),
     abates: (m.abates ?? []).map((a) => ({ ...a, voltou: a.voltou ?? false })),
     bombas: m.bombas.map((b): Bomba => ({

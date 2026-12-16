@@ -239,6 +239,23 @@ quadro a quadro, a 60 por segundo, contra um servidor em tempo contínuo
 **Perde-se:** a regra fica um pouco maior, nas duas pontas (o cliente roda a mesma função).
 O que resta de salto é inerente a prever a 20 passos por segundo sem relógio combinado com o
 servidor: a entrada pode valer um passo antes ou depois do previsto, e a tela desliza a
-diferença. **Não mudou:** soltar a tecla ainda termina a casa (RN-20); parar entre duas
-casas, como nos jogos clássicos do gênero, é outra decisão.
+diferença. Soltar a tecla parando entre duas casas veio depois, no ADR-O23.
+
+## ADR-O23 — Gente para entre duas casas ao soltar a tecla
+
+Escolhido por João Pedro em 16/12/2026, depois do ADR-O22: terminar a casa ao soltar era
+o resto da sensação de "preso na grade". Continua a posição inteira do ADR-O03 (casa mais
+progresso de 0 a 1000); o que muda é que o movimento em curso pode ficar parado. Quem está
+entre duas casas ocupa a mais perto, como já ocupava andando: bomba, fogo, item e
+fechamento não mudaram. Apertar de novo segue, inverter volta, e apertar para o lado usa a
+curva perdida (RN-26), que para quem não segura o rumo vale além de meia casa: parado em
+3,7 de uma fileira, ↓ recua até a 3 se a 4 é pilar.
+O bot termina a casa: ele planeja a partir da casa para onde está indo, e parado no meio
+planejaria do lugar errado para sempre. Por isso o jogador ganhou `paraAoSoltar`, ligado
+pela entrada de gente (`guardarToque`) e desligado pela do bot, inclusive o bot ao volante
+de quem caiu; não sai no quadro (o cliente só prevê a si mesmo, que é gente).
+O desenho passou a dizer "andando" pela posição entre dois quadros, e não pela existência
+de movimento em curso: parado entre casas não mexe os pés.
+**Perde-se:** o toque rápido que dava exatamente uma casa agora dá um passo (1/5 de casa).
+Para acertar uma casa só, segura-se até lá.
 

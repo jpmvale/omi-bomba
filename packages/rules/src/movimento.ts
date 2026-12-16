@@ -6,15 +6,16 @@
  * própria e depois se acerta com o servidor (`app/src/jogo/previsao.ts`). Se
  * as duas pontas andassem por regras diferentes, o acerto viraria tranco.
  *
- * - segurando a direção, anda; soltando, termina a casa em que estava e para;
+ * - segurando a direção, anda; soltando, para onde está, mesmo entre duas
+ *   casas (`paraAoSoltar`, gente) ou termina a casa em que estava (bot);
  * - inverter no meio do caminho vale na hora (é o "ops, volta" de quem viu a
  *   bomba), desde que a casa de onde saiu não tenha uma bomba;
  * - virar para o lado no meio do caminho vale ao chegar no centro da casa;
  * - o toque (a última direção apertada) vale por `TOQUE_PASSOS` mesmo depois
  *   de solto: o toque rápido não se perde entre dois passos, e a curva pedida
  *   um pouco antes da esquina é feita nela;
- * - a curva pedida um pouco DEPOIS da esquina (até meia casa, e sem saída na
- *   casa da frente) recua até a esquina e é feita nela (`curvaPerdida`).
+ * - a curva pedida DEPOIS da esquina (sem saída na casa da frente) recua até
+ *   a esquina e é feita nela (`curvaPerdida`).
  *
  * A sobra de um passo que chega no centro continua no mesmo passo, senão a
  * velocidade dependeria de quantos centros a pessoa atravessa.
@@ -25,7 +26,7 @@ import { DELTA, OPOSTA } from './mapa.js';
 import type { Dir, JogadorNoJogo } from './types.js';
 
 /** O que o movimento lê e escreve de um jogador. */
-export type Andante = Pick<JogadorNoJogo, 'x' | 'y' | 'mov' | 'olhando' | 'querDir' | 'toque' | 'maldicao' | 'velocidade'>;
+export type Andante = Pick<JogadorNoJogo, 'x' | 'y' | 'mov' | 'olhando' | 'querDir' | 'toque' | 'maldicao' | 'velocidade' | 'paraAoSoltar'>;
 
 export const velocidadeDe = (j: Pick<JogadorNoJogo, 'maldicao' | 'velocidade'>): number =>
   j.maldicao?.tipo === 'LENTO' ? VELOCIDADE_LENTA : VELOCIDADE_BASE + j.velocidade * VELOCIDADE_POR_NIVEL;
@@ -57,6 +58,8 @@ export function moverJogador(
   let inverteu = false;
 
   while (resto > 0) {
+    // Gente que soltou a direção para onde está, mesmo entre duas casas.
+    if (j.mov && j.paraAoSoltar && segurada === null && tocada === null) break;
     if (!j.mov) {
       // Parado no centro: o toque pedido vale antes da tecla segurada (é a
       // curva que a pessoa pediu); se ele não tem saída, vale a segurada.
@@ -76,12 +79,14 @@ export function moverJogador(
       usarToque(d);
       j.olhando = d;
       j.mov = { dir: d, progresso: 0 };
-    } else if (!inverteu && livre(j.x, j.y) && curvaPerdida(j.x, j.y, j.mov.dir, j.mov.progresso, tocada, livre)) {
+    } else if (!inverteu && livre(j.x, j.y) && curvaPerdida(j.x, j.y, j.mov.dir, j.mov.progresso, tocada, segurada, livre)) {
       // Recua até o centro da casa de onde saiu, olhando para a curva; lá,
       // o toque ainda valendo faz a curva com o que sobrar do passo. Recua
       // sem trocar o rumo: a tecla que seguia segurada (→ enquanto se toca
       // ↓) não vira meia-volta e não desfaz a curva.
       j.olhando = tocada!;
+      // O toque segura até chegar à esquina: lento, o recuo passa do prazo.
+      if (j.toque && j.toque.ate <= agora) j.toque = { ...j.toque, ate: agora + 1 };
       const recua = Math.min(resto, j.mov.progresso);
       j.mov.progresso -= recua;
       resto -= recua;
@@ -128,7 +133,8 @@ export function moverJogador(
  * Com ajuda, recua até o centro de onde saiu e vira ali: é o espelho do
  * toque, que perdoa a curva pedida um pouco ANTES da esquina.
  *
- * Só até meia casa (passou disso, a casa mais perto é a da frente) e só com
+ * Até meia casa sempre; além disso só para quem não segue segurando o rumo
+ * (parado entre duas casas, por exemplo). E só com
  * tecla apertada agora (`tocada`), nunca com a que já vinha segurada: quem
  * segura → e toca ↑ para subir não pode ser puxado de volta para a fileira
  * de baixo assim que começa a subir. O bot não guarda toque, então nunca é
@@ -140,9 +146,15 @@ function curvaPerdida(
   rumo: Dir,
   progresso: number,
   tocada: Dir | null,
+  segurada: Dir | null,
   livre: (x: number, y: number) => boolean,
 ): boolean {
-  if (tocada === null || tocada === rumo || tocada === OPOSTA[rumo] || progresso >= UNIDADE / 2) return false;
+  if (tocada === null || tocada === rumo || tocada === OPOSTA[rumo]) return false;
+  // Passada meia casa, só recua quem não segue segurando o rumo: quem segura
+  // → e toca ↑ já perto da casa seguinte está pedindo a PRÓXIMA esquina (o
+  // toque o leva até lá); quem parou entre duas casas e aperta ↑ quer a mais
+  // perto que tem saída.
+  if (progresso >= UNIDADE / 2 && segurada === rumo) return false;
   const [dx, dy] = DELTA[rumo];
   const [lx, ly] = DELTA[tocada];
   return livre(x + lx, y + ly) && !livre(x + dx + lx, y + dy + ly);

@@ -231,12 +231,14 @@ export function desenharArena(
 
     let olhando = j.olhando;
     let anda = j.mov ? j.mov.progresso / UNIDADE : 0;
+    // Anda quem sai do lugar entre um quadro e outro: gente pode estar parada
+    // entre duas casas (RN-20), com movimento em curso e sem andar.
     let andando = j.mov !== null;
     if (j.id === eu && previsto !== null) {
-      andando = andando || Math.abs(previsto.x - x) + Math.abs(previsto.y - y) > 0.01 || previsto.anda > 0;
-      ({ x, y, olhando, anda } = previsto);
+      ({ x, y, olhando, anda, andando } = previsto);
     } else if (ja) {
       const [ax, ay] = posicao(ja);
+      andando = ax !== x || ay !== y;
       // Salto grande é rodada nova (ou a volta da borda): teletransporta em vez de deslizar pela arena.
       if (Math.abs(ax - x) + Math.abs(ay - y) < 1.5) {
         x = ax + (x - ax) * alpha;
