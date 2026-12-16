@@ -490,6 +490,61 @@ describe('movimento responsivo', () => {
     expect(m.jogadores[0]).toMatchObject({ x: 1, y: 2, mov: null, toque: null });
   });
 
+  it('a curva pedida logo depois da esquina volta a ela e é feita nela', () => {
+    // De (3,3) para a direita: (4,3) tem pilar em cima e embaixo.
+    let m = limpa(jogando(nova()), { p0: [3, 3], p1: [13, 11] });
+    m = aplicarEntrada(m, 'p0', { dir: 'DIREITA', bomba: false }, humano);
+    m = passos(m, 2);
+    expect(m.jogadores[0]).toMatchObject({ x: 3, mov: { dir: 'DIREITA', progresso: 400 } });
+    // Toca ↓ tarde e volta a segurar →.
+    m = aplicarEntrada(m, 'p0', { dir: 'BAIXO', bomba: false }, humano);
+    m = aplicarEntrada(m, 'p0', { dir: 'DIREITA', bomba: false }, humano);
+    m = passo(m);
+    // Recua olhando para baixo, sem trocar o rumo (→ continua segurada).
+    expect(m.jogadores[0]).toMatchObject({ x: 3, olhando: 'BAIXO', mov: { dir: 'DIREITA', progresso: 200 } });
+    m = passos(m, 2);
+    expect(m.jogadores[0]).toMatchObject({ x: 3, y: 3, mov: { dir: 'BAIXO', progresso: 200 } });
+    m = passos(m, 10);
+    // Desceu uma casa; a tecla segurada (→) dá em pilar e ele para ali.
+    expect(m.jogadores[0]).toMatchObject({ x: 3, y: 4, mov: null, olhando: 'DIREITA' });
+  });
+
+  it('passada meia casa, a curva perdida não volta: segue para a frente', () => {
+    let m = limpa(jogando(nova()), { p0: [3, 3], p1: [13, 11] });
+    m = aplicarEntrada(m, 'p0', { dir: 'DIREITA', bomba: false }, humano);
+    m = passos(m, 3);
+    m = aplicarEntrada(m, 'p0', { dir: 'BAIXO', bomba: false }, humano);
+    m = aplicarEntrada(m, 'p0', { dir: 'DIREITA', bomba: false }, humano);
+    m = passo(m);
+    expect(m.jogadores[0]).toMatchObject({ x: 3, mov: { dir: 'DIREITA', progresso: 800 } });
+  });
+
+  it('a curva perdida não ajuda o bot nem puxa de volta a tecla que já estava segurada', () => {
+    const m0 = limpa(jogando(nova()), { p0: [3, 3], p1: [13, 11] });
+    let bot = aplicarEntrada(m0, 'p0', { dir: 'DIREITA', bomba: false });
+    bot = passos(bot, 2);
+    bot = passo(aplicarEntrada(bot, 'p0', { dir: 'BAIXO', bomba: false }));
+    expect(bot.jogadores[0]).toMatchObject({ x: 3, mov: { dir: 'DIREITA', progresso: 600 } });
+    // Segurando → a caminho de (3,3), toca ↑: sobe para (3,2) e para lá, sem
+    // voltar para (3,3) por causa do → segurado (em (3,2) há pilar à direita).
+    let m = limpa(jogando(nova()), { p0: [2, 3], p1: [13, 11] });
+    m = passos(aplicarEntrada(m, 'p0', { dir: 'DIREITA', bomba: false }, humano), 2);
+    m = aplicarEntrada(m, 'p0', { dir: 'CIMA', bomba: false }, humano);
+    m = aplicarEntrada(m, 'p0', { dir: 'DIREITA', bomba: false }, humano);
+    m = passos(m, 10);
+    expect(m.jogadores[0]).toMatchObject({ x: 3, y: 2, mov: null });
+  });
+
+  it('a curva perdida não volta por cima da bomba que acabou de soltar', () => {
+    let m = limpa(jogando(nova()), { p0: [3, 3], p1: [13, 11] });
+    m = aplicarEntrada(m, 'p0', { dir: 'DIREITA', bomba: true }, humano);
+    m = passos(m, 2);
+    m = aplicarEntrada(m, 'p0', { dir: 'BAIXO', bomba: false }, humano);
+    m = aplicarEntrada(m, 'p0', { dir: 'DIREITA', bomba: false }, humano);
+    m = passo(m);
+    expect(m.jogadores[0]).toMatchObject({ x: 3, mov: { dir: 'DIREITA', progresso: 600 } });
+  });
+
   it('o quadro devolve o número da última entrada e o passo em que chegou', () => {
     let m = limpa(jogando(nova()), { p0: [1, 1], p1: [13, 11] });
     m = aplicarEntrada(m, 'p0', { dir: 'DIREITA', bomba: false, seq: 7 }, humano);

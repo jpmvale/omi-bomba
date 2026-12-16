@@ -9,7 +9,9 @@
   5 min) com blocos caindo do céu, registro de quem pegou quem com KDA no fim, revanche,
   chat, queda com bot ao volante.
 - O próprio boneco é previsto no cliente com a mesma regra do servidor (ADR-O13); os
-  outros seguem interpolados.
+  outros seguem interpolados. Em dezembro de 2026 o desenho dele deixou de ir e voltar em
+  rede rápida, as correções passaram a deslizar e a curva pedida logo depois da esquina
+  passou a valer (ADR-O22, RN-26).
 - Controles: teclado (setas/WASD + espaço) e toque (direcional de área única + botão de
   bomba, dois polegares, canhoto opcional).
 - **Rodada visual de dezembro de 2026** (ADR-O16 a O21): identidade própria (noite e

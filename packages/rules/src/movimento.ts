@@ -12,7 +12,9 @@
  * - virar para o lado no meio do caminho vale ao chegar no centro da casa;
  * - o toque (a última direção apertada) vale por `TOQUE_PASSOS` mesmo depois
  *   de solto: o toque rápido não se perde entre dois passos, e a curva pedida
- *   um pouco antes da esquina é feita nela.
+ *   um pouco antes da esquina é feita nela;
+ * - a curva pedida um pouco DEPOIS da esquina (até meia casa, e sem saída na
+ *   casa da frente) recua até a esquina e é feita nela (`curvaPerdida`).
  *
  * A sobra de um passo que chega no centro continua no mesmo passo, senão a
  * velocidade dependeria de quantos centros a pessoa atravessa.
@@ -74,6 +76,17 @@ export function moverJogador(
       usarToque(d);
       j.olhando = d;
       j.mov = { dir: d, progresso: 0 };
+    } else if (!inverteu && livre(j.x, j.y) && curvaPerdida(j.x, j.y, j.mov.dir, j.mov.progresso, tocada, livre)) {
+      // Recua até o centro da casa de onde saiu, olhando para a curva; lá,
+      // o toque ainda valendo faz a curva com o que sobrar do passo. Recua
+      // sem trocar o rumo: a tecla que seguia segurada (→ enquanto se toca
+      // ↓) não vira meia-volta e não desfaz a curva.
+      j.olhando = tocada!;
+      const recua = Math.min(resto, j.mov.progresso);
+      j.mov.progresso -= recua;
+      resto -= recua;
+      if (j.mov.progresso === 0) j.mov = null;
+      continue;
     } else if (!inverteu) {
       const volta = OPOSTA[j.mov.dir];
       if (segurada === volta || tocada === volta) {
@@ -105,4 +118,32 @@ export function moverJogador(
       if ((segurada === null && tocada === null) || inverteu) break;
     }
   }
+}
+
+/**
+ * A curva pedida logo DEPOIS da esquina: andando, a pessoa aperta para o lado
+ * quando já passou um pouco do centro da casa em que podia virar, e a casa da
+ * frente não tem saída para aquele lado (é pilar). Sem ajuda, o boneco seguia
+ * até o pilar e parava de cara para ele, e a pessoa tinha de voltar à mão.
+ * Com ajuda, recua até o centro de onde saiu e vira ali: é o espelho do
+ * toque, que perdoa a curva pedida um pouco ANTES da esquina.
+ *
+ * Só até meia casa (passou disso, a casa mais perto é a da frente) e só com
+ * tecla apertada agora (`tocada`), nunca com a que já vinha segurada: quem
+ * segura → e toca ↑ para subir não pode ser puxado de volta para a fileira
+ * de baixo assim que começa a subir. O bot não guarda toque, então nunca é
+ * ajudado: anda o que decidiu.
+ */
+function curvaPerdida(
+  x: number,
+  y: number,
+  rumo: Dir,
+  progresso: number,
+  tocada: Dir | null,
+  livre: (x: number, y: number) => boolean,
+): boolean {
+  if (tocada === null || tocada === rumo || tocada === OPOSTA[rumo] || progresso >= UNIDADE / 2) return false;
+  const [dx, dy] = DELTA[rumo];
+  const [lx, ly] = DELTA[tocada];
+  return livre(x + lx, y + ly) && !livre(x + dx + lx, y + dy + ly);
 }

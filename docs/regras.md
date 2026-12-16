@@ -36,6 +36,11 @@ números vêm de `packages/rules/src/constantes.ts`, e mudar um deles é mudar u
   volta não se perde, e a curva pedida um pouco antes da esquina é feita nela (voltar à
   tecla que se segurava não cancela a curva pedida). Só vale para gente; o bot decide a
   cada passo.
+- **RN-26** A curva pedida um pouco **depois** da esquina também vale: andando, quem aperta
+  para o lado até meia casa depois do centro em que dava para virar, sem saída para aquele
+  lado na casa da frente, recua até a esquina e vira nela. Só a tecla apertada agora pede
+  isso (a que já vinha segurada não puxa ninguém de volta), não passa por cima da bomba que
+  acabou de soltar e, como o RN-24, só vale para gente.
 - **RN-25** O próprio boneco obedece na hora na tela de quem joga; o servidor confirma e,
   discordando, a tela se corrige em poucos quadros.
 - **RN-22** Parede, pilar, caixa e bomba bloqueiam. Exceção: quem acabou de soltar uma

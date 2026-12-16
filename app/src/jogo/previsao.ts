@@ -27,6 +27,7 @@ import {
   UNIDADE,
   ALTURA,
   moverJogador,
+  velocidadeDe,
   type Andante,
   type Dir,
   type JogadorVisto,
@@ -69,7 +70,11 @@ export function criarPrevisao(eu: string, inicio = performance.now()): Previsao 
   // Suavização: o que a tela mostrava e o desvio que ainda resta apagar.
   let desenhado: [number, number] | null = null;
   let desvio: [number, number] = [0, 0];
+  let alvoAntes: [number, number] | null = null;
   let quando = inicio;
+  // O passo do servidor visto por último e o passo local em que ele chegou.
+  let quadroVisto = -1;
+  let chegouNoTick = 0;
 
   const tickDe = (agora: number): number => Math.floor((agora - inicio) / TICK_MS);
 
@@ -85,9 +90,11 @@ export function criarPrevisao(eu: string, inicio = performance.now()): Previsao 
       if (view.matchId !== ultimoMatch) {
         ultimoMatch = view.matchId;
         desenhado = null;
+        alvoAntes = null;
       }
       if (!s || !s.vivo || view.fase !== 'JOGANDO') {
         desenhado = null;
+        alvoAntes = null;
         return null;
       }
       // Recarregou a página no meio da partida: a numeração continua da do servidor.
@@ -106,7 +113,17 @@ export function criarPrevisao(eu: string, inicio = performance.now()): Previsao 
         const primeira = historico.find((e) => e.seq > s.entradaSeq);
         base = primeira ? primeira.tick - 1 : agoraTick;
       }
-      base = Math.min(base, agoraTick);
+      // O retrato não pode ser de um passo local posterior ao da sua chegada.
+      // O teto é o passo em que ESTE quadro chegou, e não o de agora: com o
+      // teto de agora, o mesmo quadro valia um passo no fim de um passo local
+      // e outro no começo do seguinte, e o boneco ia e voltava 1/5 de casa a
+      // cada passo (rede rápida, de ida mais curta que a defasagem entre os
+      // relógios: a entrada chega ao servidor antes do passo local previsto).
+      if (view.passo !== quadroVisto) {
+        quadroVisto = view.passo;
+        chegouNoTick = agoraTick;
+      }
+      base = Math.min(base, chegouNoTick);
 
       // Repassa as entradas que vieram depois, passo a passo, até um passo à
       // frente de agora: o desenho fica entre "agora" e "o próximo".
@@ -139,14 +156,20 @@ export function criarPrevisao(eu: string, inicio = performance.now()): Previsao 
       const alpha = Math.min(1, Math.max(0, (agora - inicio) / TICK_MS - agoraTick));
       const alvo: [number, number] = [antes[0] + (depois[0] - antes[0]) * alpha, antes[1] + (depois[1] - antes[1]) * alpha];
 
-      // Correção pequena desliza; salto grande (rodada nova, voltar da borda) é salto.
-      if (desenhado) {
+      // Correção desliza; salto grande (rodada nova, voltar da borda) é salto.
+      // Correção é o que o alvo pula além do que o boneco anda neste quadro
+      // (com folga para a meia-volta, que vira o rumo no meio do quadro). O
+      // teto antigo, de 0,35 casa, deixava a correção mais comum, de um passo
+      // (1/5 de casa), estalar na tela em vez de deslizar.
+      if (desenhado && alvoAntes) {
         const dx = desenhado[0] - alvo[0];
         const dy = desenhado[1] - alvo[1];
-        const pulo = Math.abs(dx - desvio[0]) + Math.abs(dy - desvio[1]);
+        const pulo = Math.abs(alvo[0] - alvoAntes[0]) + Math.abs(alvo[1] - alvoAntes[1]);
+        const anda = (2 * velocidadeDe(corpo) * Math.max(0, agora - quando)) / (UNIDADE * TICK_MS) + 0.02;
         if (Math.abs(dx) + Math.abs(dy) > 1.5) desvio = [0, 0];
-        else if (pulo > 0.35) desvio = [dx, dy];
+        else if (pulo > anda) desvio = [dx, dy];
       }
+      alvoAntes = alvo;
       const fator = Math.exp(-(agora - quando) / SUAVIZA_MS);
       quando = agora;
       desvio = [desvio[0] * fator, desvio[1] * fator];
