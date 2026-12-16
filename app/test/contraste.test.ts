@@ -39,6 +39,9 @@ const TEXTO: [string, string[]][] = [
   ['sucesso', ['fundo', 'superficie', 'sucesso-fundo']],
   ['sobre-sucesso', ['sucesso']],
   ['aviso', ['fundo', 'superficie', 'aviso-fundo']],
+  // A tela da partida: a ficha da caveira, e o relógio em alerta e fechando.
+  ['maldicao', ['maldicao-fundo', 'fundo', 'superficie']],
+  ['texto', ['maldicao-fundo']],
 ];
 
 describe('contraste dos tokens', () => {

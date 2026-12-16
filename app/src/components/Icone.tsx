@@ -39,6 +39,14 @@ const DESENHOS = {
   bloco: <><path d="M12 3v6M9 6.500L12 9.500l3-3" /><rect x="5.500" y="12.500" width="13" height="8" rx="2" /></>,
   link: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.300l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.700l1-1" /></>,
   expulsar: <><circle cx="10" cy="8" r="3.5" /><path d="M3.5 19.500a6.5 6.5 0 0 1 11-4.700M16 15.500l5 5M21 15.500l-5 5" /></>,
+  // --- A tela da partida.
+  menu: <path d="M4.5 7h15M4.5 12h15M4.5 17h15" />,
+  som: <><path d="M4 9.5h3l4.5-4v13l-4.5-4H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z" /><path d="M15.500 9.200a4 4 0 0 1 0 5.600M18.300 6.600a7.600 7.600 0 0 1 0 10.800" /></>,
+  somMudo: <><path d="M4 9.500h3l4.500-4v13l-4.500-4H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z" /><path d="M16 9.500l5 5M21 9.500l-5 5" /></>,
+  vibrar: <><rect x="8" y="4" width="8" height="16" rx="2" /><path d="M4.500 9v6M19.500 9v6M2 10.500v3M22 10.500v3" /></>,
+  telaCheia: <path d="M4.500 9.500v-5h5M19.500 9.500v-5h-5M4.500 14.500v5h5M19.500 14.500v5h-5" />,
+  telaNormal: <path d="M9.500 4.500v5h-5M14.500 4.500v5h5M9.500 19.500v-5h-5M14.500 19.500v-5h5" />,
+  estouro: <path d="M12 2.500l2.200 5.300 5.300-2.300-2.300 5.300 5.300 2.200-5.300 2.200 2.300 5.300-5.300-2.300-2.200 5.300-2.200-5.300-5.300 2.300 2.300-5.300L2.500 13l5.300-2.200-2.300-5.300 5.300 2.300z" fill="currentColor" strokeWidth="1.2" />,
 } satisfies Record<string, ReactNode>;
 
 export type NomeDoIcone = keyof typeof DESENHOS;

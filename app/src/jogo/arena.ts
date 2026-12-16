@@ -8,7 +8,7 @@
  */
 
 import { useSyncExternalStore } from 'react';
-import type { MatchView } from '@omi-bomba/rules';
+import { ALTURA, anelEm, type MatchView } from '@omi-bomba/rules';
 import { alimentarEfeitos, reiniciarEfeitos } from './efeitos';
 
 export interface Quadro {
@@ -28,11 +28,19 @@ let doPlacar: MatchView | null = null;
 /** O que, mudando, pede para o placar se redesenhar. */
 function resumo(v: MatchView): string {
   // Vivo e poderes de cada um (o placar mostra), e quantos abates já houve.
+  // A caveira entra pelo tipo e a borda do fantasma pelo lado (deitada ou
+  // lateral): a tela escreve o nome da maldição e acende no direcional as
+  // setas que valem na borda.
   const vivos = v.jogadores
-    .map((j) => `${j.vivo ? 1 : 0}${j.alcance}${j.bombas}${j.velocidade}${j.chute ? 1 : 0}${j.maldicao ? 1 : 0}`)
+    .map((j) => {
+      const borda = j.fantasma ? (anelEm(j.fantasma.anel)[1] % (ALTURA - 1) === 0 ? 'h' : 'v') : '';
+      return `${j.vivo ? 1 : 0}${j.alcance}${j.bombas}${j.velocidade}${j.chute ? 1 : 0}${j.luva ? 1 : 0}${j.maldicao?.tipo ?? ''}${borda}`;
+    })
     .join(',') + `|${v.abates.length}`;
   const segundos = Math.ceil((v.faseAtePasso - v.passo) / 20);
-  return `${v.matchId}|${v.rodada}|${v.fase}|${vivos}|${JSON.stringify(v.placar)}|${segundos}|${v.endReason ?? ''}`;
+  // O relógio da tela conta até a arena começar a fechar, que não cai no mesmo segundo do fim da fase.
+  const ateFechar = Math.max(0, Math.ceil((v.fechaNoPasso - v.passo) / 20));
+  return `${v.matchId}|${v.rodada}|${v.fase}|${vivos}|${JSON.stringify(v.placar)}|${segundos}|${ateFechar}|${v.endReason ?? ''}`;
 }
 
 export function receberQuadro(view: MatchView, agora = performance.now()): void {

@@ -99,7 +99,6 @@ export function App() {
 
   /** Avisos do que aconteceu no quadro: só o que vale um balão (o resto a arena mostra). */
   const narrar = (v: MatchView) => {
-    const anterior = quadroAtual()?.view;
     const sala = ler().sala;
     const eu = ler().eu;
     for (const e of v.eventos) {
@@ -118,16 +117,9 @@ export function App() {
         else avisar(`${nomeDe(sala, e.playerId)} voltou da borda`);
       }
     }
-    // Virou fantasma: diz o que dá para fazer da borda.
-    const euAntes = anterior?.matchId === v.matchId ? anterior.jogadores.find((j) => j.id === eu) : undefined;
-    const euAgora = v.jogadores.find((j) => j.id === eu);
-    if (euAntes && !euAntes.fantasma && euAgora?.fantasma && v.fase === 'JOGANDO') {
-      avisar('Na borda: ande por ela e arremesse bombas para dentro. Pegou alguém, você volta!');
-    }
-    if (anterior && anterior.matchId === v.matchId && anterior.fase !== 'FIM_DA_RODADA' && v.fase === 'FIM_DA_RODADA') {
-      if (v.vencedorDaRodada) pontuou(`${nomeDe(sala, v.vencedorDaRodada)} venceu a rodada ${v.rodada}`);
-      else avisar(`Rodada ${v.rodada} empatou`);
-    }
+    // O que fazer como fantasma e quem venceu a rodada não viram balão: a tela
+    // da partida já mostra os dois no lugar certo (a faixa do jogador e a
+    // faixa do fim da rodada, em `screens/jogo/`).
   };
 
   const voltarAoInicio = useCallback(() => {
@@ -286,6 +278,12 @@ export function App() {
     void sessao.retomarSessao(codigo, token).then(entrar).catch(voltarAoInicio);
   };
 
+  // A tela da partida diz se a conversa está à vista (painel lateral ou gaveta aberta).
+  const verChat = useCallback((aVista: boolean) => {
+    chatVisivel.current = aVista;
+    if (aVista && ler().naoLidas > 0) definir({ naoLidas: 0 });
+  }, []);
+
   const sala = estado.sala;
   const tela = telaDe(estado);
   const naArena = tela === 'jogo' && sala !== null;
@@ -331,7 +329,7 @@ export function App() {
             enviar={enviar}
             aoAbrirRegras={() => setRegras(true)}
             aoSair={sair}
-            aoLerChat={() => { chatVisivel.current = !chatVisivel.current; definir({ naoLidas: 0 }); }}
+            aoVerChat={verChat}
           />
         </div>
       )}

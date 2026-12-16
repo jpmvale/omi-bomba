@@ -67,6 +67,9 @@
   --sobre-sucesso: #06200f; /* texto em cima do verde cheio (o selo "pronto") */
   --aviso: #ffc94d;
   --aviso-fundo: #35280c;
+  /* A caveira (a maldição): o roxo da aura dela na arena, clareado para texto. */
+  --maldicao: #cfabff;
+  --maldicao-fundo: #2a1440;
 
   /* --- Gradientes prontos. */
   --grad-fogo: linear-gradient(180deg, var(--fogo-1) 0%, var(--fogo-2) 100%);
