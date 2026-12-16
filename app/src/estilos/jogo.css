@@ -385,6 +385,18 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
 }
 .meu-dica svg { color: var(--frio); }
 .meu-dica strong { color: var(--frio); font-weight: 750; }
+/* No celular em pé a dica de fantasma só cabe em duas linhas com UM abate ao lado: com dois ela
+   quebrava em três e a faixa, de altura fixa, cortava a primeira e a última. Enquanto a dica
+   está na tela o registro mostra só o abate mais novo (os anteriores seguem no placar). */
+@media (max-width: 599px) {
+  .partida[data-formato='pe'] .p-meu:has(.meu-dica) .registro-vivo .abate:not(:last-child) { display: none; }
+  .partida[data-formato='pe'] .p-meu:has(.meu-dica) { gap: 6px; padding-inline: 6px; }
+  .partida[data-formato='pe'] .meu-dica { gap: 6px; }
+}
+/* Abaixo de 390 px nem com um abate só: a letra desce a 11 px (a mesma da dica deitada). */
+@media (max-width: 389px) {
+  .partida[data-formato='pe'] .meu-dica { font-size: 11px; }
+}
 
 .registro-vivo {
   display: flex;
