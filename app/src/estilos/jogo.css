@@ -284,6 +284,9 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
   animation: marca-estala var(--d-3) var(--curva-mola) both;
 }
 .pl[data-estado='caiu'] .pl-marca { background: var(--perigo-fundo); color: var(--perigo); }
+/* Em segundo plano (aba escondida): não é erro nem saída, só uma pausa. Neutro. */
+.pl[data-ausente][data-estado='vivo'] .pl-marca { background: var(--superficie-3); color: var(--texto-medio); }
+.pl[data-ausente][data-estado='vivo'] .avatar canvas { opacity: 0.7; }
 .pl-extra { display: none; }
 
 .pips { display: inline-flex; align-items: center; gap: 3px; height: 8px; }

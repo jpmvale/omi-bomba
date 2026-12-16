@@ -46,6 +46,7 @@ const DESENHOS = {
   vibrar: <><rect x="8" y="4" width="8" height="16" rx="2" /><path d="M4.500 9v6M19.500 9v6M2 10.500v3M22 10.500v3" /></>,
   telaCheia: <path d="M4.500 9.500v-5h5M19.500 9.500v-5h-5M4.500 14.500v5h5M19.500 14.500v5h-5" />,
   telaNormal: <path d="M9.500 4.500v5h-5M14.500 4.500v5h5M9.500 19.500v-5h-5M14.500 19.500v-5h5" />,
+  pausa: <path d="M9 6v12M15 6v12" strokeWidth="3" />,
   estouro: <path d="M12 2.500l2.200 5.300 5.300-2.300-2.300 5.300 5.300 2.200-5.300 2.200 2.300 5.300-5.300-2.300-2.200 5.300-2.200-5.300-5.300 2.300 2.300-5.300L2.500 13l5.300-2.200-2.300-5.300 5.300 2.300z" fill="currentColor" strokeWidth="1.2" />,
 } satisfies Record<string, ReactNode>;
 

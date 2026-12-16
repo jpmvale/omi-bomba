@@ -525,6 +525,23 @@ button.convite-teclas .tecla { --tecla: 42px; background: var(--texto); color: v
 @media (max-width: 399px) {
   .assento { gap: 10px; padding-inline: 10px 6px; }
   .assento-estado { padding-inline: 8px; }
+  /* Em 360 px a linha do anfitrião tem retrato, apelido, estado e botão: o apelido de 16 letras
+   * ficava com dez. O estado desce para a segunda linha, ao lado do papel, e a de cima é toda
+   * do apelido. (`display: contents` no texto: nome, papel e estado viram células da mesma grade.) */
+  .assento:not(.assento--vago) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: 1fr 1fr;
+    column-gap: 10px;
+    row-gap: 2px;
+  }
+  .assento:not(.assento--vago) > :first-child { grid-row: 1 / 3; }
+  .assento:not(.assento--vago) > .assento-texto { display: contents; }
+  .assento:not(.assento--vago) .assento-nome { grid-area: 1 / 2 / 2 / 4; align-self: end; }
+  .assento:not(.assento--vago) .assento-papel { grid-area: 2 / 2; align-self: start; }
+  /* -3 px: o selo é mais alto que a linha do papel; assim os dois textos ficam na mesma linha de base. */
+  .assento:not(.assento--vago) .assento-estado { grid-area: 2 / 3; align-self: start; margin-top: -3px; }
+  .assento:not(.assento--vago) > button.icone { grid-area: 1 / 4 / 3 / 5; }
 }
 .assento-estado {
   flex: none;

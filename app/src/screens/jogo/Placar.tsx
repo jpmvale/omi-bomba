@@ -47,7 +47,10 @@ export function Placar({ v, sala, eu, formato }: { v: MatchView; sala: RoomView;
         if (!p) return null;
         const estado = estadoDe(p, j, v);
         const feitas = v.placar[id] ?? 0;
-        const marca = MARCA[estado];
+        // Aba em segundo plano: o boneco fica parado na arena sem a pessoa ter caído. Uma pausa
+        // discreta no retrato explica por quê (o servidor já publica isso; faltava mostrar).
+        const ausente = estado !== 'caiu' && !p.bot && p.emSegundoPlano;
+        const marca = MARCA[estado] ?? (ausente ? 'pausa' : undefined);
         const venceuAgora = v.fase === 'FIM_DA_RODADA' && v.vencedorDaRodada === id;
         return (
           <li
@@ -56,6 +59,7 @@ export function Placar({ v, sala, eu, formato }: { v: MatchView; sala: RoomView;
             data-eu={id === eu ? '' : undefined}
             data-estado={estado}
             data-venceu={venceuAgora ? '' : undefined}
+            data-ausente={ausente ? '' : undefined}
             style={{ '--cor': corDoPersonagem(p.personagem) } as CSSProperties}
           >
             <Avatar personagem={p.personagem} tamanho={FOTO[formato]}>
@@ -63,7 +67,7 @@ export function Placar({ v, sala, eu, formato }: { v: MatchView; sala: RoomView;
             </Avatar>
             <span className="pl-nome corta">{id === eu ? 'Você' : p.nickname}</span>
             <Pips feitas={feitas} alvo={alvo} novo={venceuAgora} />
-            <span className="sr-only">, {DITO[estado]}</span>
+            <span className="sr-only">, {DITO[estado]}{ausente ? ', com o jogo em segundo plano' : ''}</span>
             {formato === 'largo' && (
               <span className="pl-extra">
                 {j?.vivo ? <Poderes j={j} compacto={id !== eu} /> : <span className="pl-estado">{DITO[estado]}</span>}
