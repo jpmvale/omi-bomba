@@ -1168,6 +1168,9 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
 }
 .partida[data-formato='deitado'] .fim {
   grid-area: 1 / 1 / -1 / -1;
+  /* Aqui a folha cobre também o cabeçalho e o placar: mais fechada, para o texto deles não
+   * vazar entre as linhas da tabela. */
+  background: rgba(7, 10, 22, 0.95);
   margin-top: calc(-1 * var(--seg-topo));
   padding-top: var(--seg-topo);
 }
@@ -1178,7 +1181,12 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
   top: calc(var(--seg-topo) + 4px);
   right: calc(var(--seg-dir) + 4px);
 }
-.partida[data-formato='deitado'] .tabela { margin-top: 46px; }
+.partida[data-formato='deitado'] .tabela { margin-top: 44px; border-spacing: 0 3px; }
+/* 390 px de altura para cabeçalho, cinco linhas e os botões: a linha emagrece, senão a quinta
+ * (que pode ser a de quem joga) some atrás dos botões. */
+.partida[data-formato='deitado'] .tabela tbody th,
+.partida[data-formato='deitado'] .tabela tbody td { padding-top: 3px; padding-bottom: 3px; }
+.partida[data-formato='deitado'] .fim-decisao { padding-bottom: calc(var(--seg-base) + 8px); }
 .partida[data-formato='deitado'] .fim-campeao { grid-column: 1; grid-row: 1 / 4; padding-top: var(--e-2); }
 .partida[data-formato='deitado'] .fim-campeao h2 { font-size: var(--t-6); }
 .partida[data-formato='deitado'] .fim-palco { width: 140px; height: 124px; }
@@ -1230,5 +1238,11 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
 /* Celular baixo: cada pixel é da arena. */
 @media (max-height: 660px) and (orientation: portrait) {
   .casca[data-tela='jogo'] { --p-topo: 46px; --p-meu: 32px; }
+  /* O fim de partida com cinco na tabela: o palco e as linhas encolhem para a quinta caber. */
+  .partida[data-formato='pe'] .fim-folha { gap: var(--e-3); }
+  .partida[data-formato='pe'] .fim-palco { height: 120px; }
+  .partida[data-formato='pe'] .fim-campeao h2 { font-size: var(--t-6); }
+  .partida[data-formato='pe'] .tabela tbody th,
+  .partida[data-formato='pe'] .tabela tbody td { padding-top: 3px; padding-bottom: 3px; }
   html[data-partida='toque'] .casca[data-tela='jogo'] { --p-base-min: 146px; }
 }

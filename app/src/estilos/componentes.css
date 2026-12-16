@@ -465,6 +465,17 @@ input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 600; }
   pointer-events: none;
 }
 .avisos-regiao { display: contents; }
+/* Com uma gaveta aberta (no celular ela sobe de baixo e cobre a tela quase toda) o lugar que a
+ * tela escolheu para os avisos fica DENTRO da gaveta: em cima da lista de conversa, do ícone da
+ * confirmação, dos personagens. Enquanto ela estiver aberta, os avisos sobem para a faixa
+ * escurecida do alto, a única que a gaveta não usa. */
+@media (max-width: 699px) {
+  html:has(.gaveta-fundo) .casca[data-tela] {
+    --avisos-topo: calc(var(--seg-topo) + 6px);
+    --avisos-base: auto;
+    --avisos-entrada: -14px;
+  }
+}
 .aviso {
   --aviso-cor: var(--frio);
   display: flex;
