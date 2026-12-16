@@ -49,7 +49,11 @@ export function Contagem({ v }: { v: MatchView }) {
  * de cima da arena ela aparece embaixo, e vice-versa — quem comemora na arena
  * é o boneco, e a faixa não pode ficar em cima dele.
  */
-export function FimDaRodada({ v, sala, eu, nomeDe }: { v: MatchView; sala: RoomView; eu: string; nomeDe: NomeDe }) {
+export function FimDaRodada({ v, sala, eu, nomeDe, grande = false }: {
+  v: MatchView; sala: RoomView; eu: string; nomeDe: NomeDe;
+  /** Em tela larga a arena é enorme, e a faixa cresce junto. */
+  grande?: boolean;
+}) {
   if (v.fase !== 'FIM_DA_RODADA' || v.endReason !== null) return <div className="rodada-fim-regiao" role="status" aria-live="polite" />;
   const id = v.vencedorDaRodada;
   const vencedor = id ? sala.players.find((p) => p.id === id) : undefined;
@@ -60,11 +64,11 @@ export function FimDaRodada({ v, sala, eu, nomeDe }: { v: MatchView; sala: RoomV
   const s = segundosRestantes(v);
   return (
     <div className={`rodada-fim-regiao ${embaixo ? 'rodada-fim-regiao--embaixo' : ''}`} role="status" aria-live="polite">
-      <div className="rodada-fim">
+      <div className={`rodada-fim ${grande ? 'rodada-fim--grande' : ''}`}>
         {vencedor ? (
-          <span className="rodada-fim-foto"><Retrato personagem={vencedor.personagem} tamanho={60} pose="vitoria" animado /></span>
+          <span className="rodada-fim-foto"><Retrato personagem={vencedor.personagem} tamanho={grande ? 88 : 60} pose="vitoria" animado /></span>
         ) : (
-          <span className="rodada-fim-foto rodada-fim-foto--empate"><Icone nome="relogio" tamanho={28} /></span>
+          <span className="rodada-fim-foto rodada-fim-foto--empate"><Icone nome="relogio" tamanho={grande ? 40 : 28} /></span>
         )}
         <div className="rodada-fim-texto">
           <strong>{vencedor ? (id === eu ? 'Você venceu a rodada!' : `${vencedor.nickname} venceu a rodada`) : 'Empate!'}</strong>

@@ -23,9 +23,10 @@
  * arredonda para a casa inteira; ele escreve `--casa` na caixa, e é por essa
  * medida que a contagem e a faixa do fim da rodada se dimensionam.
  *
- * ONDE CAEM OS AVISOS: em pé, logo abaixo da arena (por cima da faixa do
- * jogador e do vão acima dos controles); deitado e em tela larga, na fileira
- * de muralha do alto da arena, onde só passa fantasma. Nunca em cima da ação
+ * ONDE CAEM OS AVISOS: na fileira de muralha do alto da arena, onde só passa
+ * fantasma — como pílula de uma linha no celular, no tamanho normal em tela
+ * larga. A exceção é o celular alto em pé, que tem um vão entre a faixa do
+ * jogador e os controles: lá o aviso cai nesse vão. Nunca em cima da ação
  * nem dos controles.
  */
 
@@ -52,11 +53,25 @@ html[data-partida], html[data-partida] body {
   );
   /* O que sobra para a base (em pé): os controles sobem um pouco quando há folga. */
   --p-base-alt: calc(var(--p-vh) - var(--seg-topo) - var(--seg-base) - var(--p-topo) - var(--p-placar) - var(--p-arena-alt) - var(--p-meu));
-  --avisos-topo: calc(var(--seg-topo) + var(--p-topo) + var(--p-placar) + var(--p-arena-alt) + 3px);
+  /* Os avisos, de saída, na fileira de muralha do alto da arena (ver `.aviso` logo abaixo). */
+  --avisos-topo: calc(var(--seg-topo) + var(--p-topo) + var(--p-placar) + 1px);
   --avisos-base: auto;
   --avisos-alinha: center;
   --avisos-entrada: -10px;
+  --p-aviso-max: calc(100vw - 40px);
 }
+/* O aviso da partida é uma pílula de uma linha: cabe na fileira de muralha do
+ * alto da arena (uma casa de altura, 24 px no menor celular), onde só passa
+ * fantasma. Em celular alto e em tela larga ele volta ao tamanho normal (abaixo). */
+.casca[data-tela='jogo'] .aviso {
+  max-width: var(--p-aviso-max);
+  padding: 3px 12px 3px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-1);
+  gap: 6px;
+}
+.casca[data-tela='jogo'] .aviso svg { width: 16px; height: 16px; }
+.casca[data-tela='jogo'] .aviso span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @supports (height: 100dvh) {
   .casca[data-tela='jogo'] { --p-vh: 100dvh; }
 }
@@ -73,17 +88,8 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
       calc(100vw - var(--seg-esq) - var(--seg-dir) - 2 * var(--p-lado-min))
     );
     --avisos-topo: calc(var(--seg-topo) + 3px);
+    --p-aviso-max: calc(var(--p-arena-larg) - 16px);
   }
-  /* O aviso vira uma pílula de uma linha: cabe na fileira de muralha do alto da arena. */
-  .casca[data-tela='jogo'] .aviso {
-    max-width: calc(var(--p-arena-larg) - 16px);
-    padding: 3px 12px 3px 8px;
-    border-radius: var(--r-pill);
-    font-size: var(--t-1);
-    gap: 6px;
-  }
-  .casca[data-tela='jogo'] .aviso svg { width: 16px; height: 16px; }
-  .casca[data-tela='jogo'] .aviso span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 /* largo */
@@ -98,6 +104,15 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
     );
     --avisos-topo: calc(var(--seg-topo) + var(--p-respiro) + 6px);
   }
+  /* A muralha aqui tem mais de 40 px: o aviso cabe nela no tamanho normal. */
+  .casca[data-tela='jogo'] .aviso {
+    max-width: min(100%, 440px);
+    padding: 8px 16px 8px 12px;
+    border-radius: var(--r-lg);
+    font-size: var(--t-3);
+    gap: 10px;
+  }
+  .casca[data-tela='jogo'] .aviso svg { width: 20px; height: 20px; }
   /* Centrados na coluna da arena, não na janela. */
   .casca[data-tela='jogo'] .avisos {
     left: calc(var(--seg-esq) + var(--p-respiro));
@@ -228,11 +243,11 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
   max-width: 108px;
   min-width: 0;
   display: grid;
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto 15px 8px;
   justify-items: center;
   align-content: center;
   row-gap: 2px;
-  padding: 5px 3px 3px;
+  padding: 4px 3px 3px;
   border-radius: var(--r-md);
   background: rgba(22, 28, 51, 0.6);
   transition: background-color var(--d-2) linear;
@@ -247,7 +262,8 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
   max-width: 100%;
   font-size: 11px;
   font-weight: 650;
-  line-height: 13px;
+  /* 15 px de linha para 11 de letra: com menos, o `overflow` do corte comia o acento do "Você". */
+  line-height: 15px;
   color: var(--texto-medio);
 }
 .pl[data-eu] .pl-nome { color: var(--texto); font-weight: 800; }
@@ -331,6 +347,8 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
   display: flex;
   align-items: center;
   gap: 8px;
+  /* Base zero: quem cede espaço é o texto (que quebra), não o registro ao lado. */
+  flex: 1 1 0;
   min-width: 0;
   color: var(--texto-medio);
   font-size: var(--t-1);
@@ -653,6 +671,13 @@ button.botao-bomba[data-sem-bomba] { filter: grayscale(0.85) brightness(0.72); }
 .rodada-fim-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
 .rodada-fim-texto strong { font-size: var(--t-4); font-weight: 850; letter-spacing: -0.02em; line-height: 1.15; }
 .rodada-fim-sub { color: var(--texto-medio); font-size: var(--t-1); font-weight: 600; }
+.rodada-fim--grande { gap: 18px; padding: 12px 30px 12px 12px; border-radius: 34px; }
+.rodada-fim--grande .rodada-fim-foto { width: 96px; height: 96px; }
+.rodada-fim--grande .rodada-fim-texto { gap: 8px; }
+.rodada-fim--grande .rodada-fim-texto strong { font-size: var(--t-6); }
+.rodada-fim--grande .rodada-fim-sub { font-size: var(--t-3); }
+.rodada-fim--grande .pip { width: 13px !important; height: 13px !important; }
+.rodada-fim--grande .pips { height: 14px !important; gap: 6px !important; }
 .rodada-fim .pip { width: 9px; height: 9px; }
 .rodada-fim .pips { height: 10px; gap: 4px; }
 
@@ -1144,16 +1169,25 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
   .partida[data-formato='pe'] .ficha { height: 32px; font-size: var(--t-3); }
 }
 
-/* Celular alto: sobra um vão entre a faixa do jogador e os controles, e é nele que o aviso cai
- * (no baixo ele cobre a faixa por uns segundos — é o que há fora da arena e dos controles). */
+/* Celular alto: sobra um vão entre a faixa do jogador e os controles, e é nele que o aviso cai,
+ * no tamanho normal. */
 @media (min-height: 780px) and (max-width: 599px) and (orientation: portrait) {
   .casca[data-tela='jogo'] {
     --avisos-topo: calc(var(--seg-topo) + var(--p-topo) + var(--p-placar) + var(--p-arena-alt) + var(--p-meu) + 4px);
   }
+  .casca[data-tela='jogo'] .aviso {
+    max-width: min(100%, 440px);
+    padding: 8px 16px 8px 12px;
+    border-radius: var(--r-lg);
+    font-size: var(--t-3);
+    gap: 10px;
+  }
+  .casca[data-tela='jogo'] .aviso svg { width: 20px; height: 20px; }
+  .casca[data-tela='jogo'] .aviso span { white-space: normal; }
 }
 
 /* Celular baixo: cada pixel é da arena. */
 @media (max-height: 660px) and (orientation: portrait) {
-  .casca[data-tela='jogo'] { --p-topo: 46px; --p-placar: 66px; --p-meu: 32px; }
+  .casca[data-tela='jogo'] { --p-topo: 46px; --p-meu: 32px; }
   html[data-partida='toque'] .casca[data-tela='jogo'] { --p-base-min: 146px; }
 }

@@ -218,7 +218,7 @@ export function Jogo({
       <div ref={caixa} className="p-arena">
         <canvas ref={tela} className="arena" role="img" aria-label="A arena" />
         <Contagem v={v} />
-        <FimDaRodada v={v} sala={sala} eu={eu} nomeDe={nomeDe} />
+        <FimDaRodada v={v} sala={sala} eu={eu} nomeDe={nomeDe} grande={formato === 'largo'} />
       </div>
 
       <div className="p-meu">

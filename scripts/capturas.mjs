@@ -100,7 +100,8 @@ for (const nome of pedidos) {
     await page.locator('.rodada-fim').first().waitFor({ timeout: 150_000 });
     await page.waitForTimeout(600);
     await foto('jogo-fim-rodada');
-    await page.getByRole('region', { name: 'Fim da partida' }).waitFor({ timeout: 30_000 });
+    // Rodada empatada (a arena fechou em cima de todos) não acaba a partida: vem outra.
+    await page.getByRole('region', { name: 'Fim da partida' }).waitFor({ timeout: 240_000 });
     await page.waitForTimeout(1200);
     await foto('fim');
   } catch {

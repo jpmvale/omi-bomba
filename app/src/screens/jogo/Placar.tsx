@@ -117,7 +117,7 @@ export function MeuEstado({ j, v }: { j: JogadorVisto; v: MatchView }) {
     return (
       <p className="meu-dica">
         <Icone nome="fantasma" tamanho={18} />
-        <span><strong>Você virou fantasma.</strong> Ande pela borda e arremesse bombas para dentro: pegou alguém, você volta.</span>
+        <span><strong>Você é fantasma.</strong> Ande pela borda e jogue bombas para dentro: pegou alguém, volta!</span>
       </p>
     );
   }
