@@ -126,3 +126,89 @@ módulo da largura — o desenho faz a mesma conta. O fantasma é um campo do mo
 (`fantasma`, com o índice no `ANEL`), não um jogador a mais: placar, registro e ordem da
 partida não mudam. Cada volta da borda marca o abate (`voltou`), e o invariante de mortos
 passa a ser "abates da rodada menos voltas".
+
+## ADR-O16 — Identidade própria: brinquedo de arcade à noite
+
+O cliente nasceu com o Nocturne do FDP (roxo sobre escuro) e parecia mais um da família. A
+rodada visual de dezembro de 2026 deu ao OmiBomba cara própria: fundo de noite índigo, a
+**cor da ação é o fogo** (âmbar → laranja → vermelho, com texto escuro por cima), volumes
+gordinhos com contorno e botão que afunda. Os tokens moram em `app/src/estilos/tokens.css`,
+os componentes em `componentes.css`, e o guia para quem chega está no cabeçalho de
+`estilos.css`. `app/test/contraste.test.ts` lê o `tokens.css` de verdade e cobra 4,5:1 de
+todo par de texto e fundo (3:1 para foco e contorno): par novo entra no teste.
+Duas regras que custaram caro e ficam escritas: **não animar `transform` na raiz de uma
+tela** (prende todo `position: fixed` de dentro: a barra de ação da sala foi parar no fim
+da página) e **a posição dos avisos é da tela**, por variável CSS (`--avisos-*`), porque
+cada tela tem um lugar diferente onde eles não cobrem nada.
+**Perde-se:** a troca direta de componente com o FDP e o dominó.
+
+## ADR-O17 — Toda a arte é código, e nenhum emoji é ícone
+
+Estende o ADR-O09. Personagens, cenário, bomba, fogo, itens e ícones são desenhados em
+canvas, SVG ou CSS: nada de imagem nem de fonte de ícone, e a CSP continua fechada em
+`'self'`. Emoji saiu de todo lugar: muda de desenho a cada sistema e não escala com a casa.
+O item do placar e das regras é **o mesmo desenho da arena** (`IconeDeItem` chama
+`desenharItem`), e o retrato é o mesmo boneco (`Retrato` chama `desenharPersonagem`).
+Os oito personagens têm silhueta própria sobre um esqueleto comum (`personagens.ts` e
+`boneco-*.ts`), com níveis de detalhe pelo tamanho: abaixo de ~30 px o detalhe fino some
+de propósito. O corpo tem de dar 3:1 contra o chão, ou ganha fio claro por fora (o Carvão,
+o fantasma, o queimado); o teste cobra.
+**Perde-se:** um artista não consegue trocar um sprite sem mexer em código.
+
+## ADR-O18 — Efeito nasce na chegada do quadro; o desenho não inventa regra
+
+Explosão, lasca de caixa, item pego, morte e bloco caído viram efeito em `receberQuadro`
+(`jogo/arena.ts` → `jogo/efeitos.ts`), e não na pintura: dois quadros podem chegar entre
+duas pinturas, e o efeito do primeiro se perderia. Partículas e efeitos vivem em anéis de
+tamanho fixo (260 e 48), e uma corrente só enfeita as primeiras explosões: as outras já
+nascem dentro do fogo. O chão, as paredes e as caixas ficam numa camada fora da tela que
+só repinta as casas que mudaram. Fogo vencido não se desenha, e no fim da rodada as bombas
+ficam de pavio parado: o motor para nessa fase mas o `passo` segue. Com
+`prefers-reduced-motion` não há tremor e as partículas minguam.
+A animação do passo sai da **posição** do boneco, não de `anda`: um pé por casa, e a
+cadência acompanha a velocidade sozinha (com `anda` virava tremedeira a 6,4 casas/s).
+Medido em Chromium sem GPU: 2 ms por quadro sem fogo e 8,7 ms no pior caso inventado (20
+bombas, 81 chamas), a 26 px e DPR 3. **Não medido em celular de verdade.**
+
+## ADR-O19 — Som sintetizado no navegador, sem arquivo
+
+Os 31 efeitos são receitas de Web Audio (`app/src/som/sons.ts`): nenhum arquivo de áudio,
+nenhuma dependência, ~7 KB comprimidos. O contexto só nasce no primeiro gesto (regra de
+autoplay), é suspenso com a aba oculta e, **mudo, não custa nada**. A saída passa por
+compressor e teto: oito explosões somadas cruas dariam +12 dBFS, e saem a −2. Doze vozes
+no máximo, e explosões do mesmo passo viram uma só com réplicas.
+`somDoQuadro` traduz os eventos do quadro em sons com uma função pura (`sonsDoQuadro`,
+testada) e **lembra o que já soou**: no passo em que a partida acaba o `room:state` chega
+antes do `game:frame` do mesmo passo, e sem memória a fanfarra ou tocava duas vezes ou não
+tocava. Botão toca sozinho por delegação (`data-som="nenhum"` cala, `data-som="<nome>"`
+troca). A explosão é a referência de volume, medida com ponderação A, porque no
+alto-falante do celular o grave dela não existe.
+**Perde-se:** ninguém ouviu antes de publicar. Os sons foram afinados por medida (pico,
+nível, espectro), não por ouvido. No iOS com a chave de silêncio ligada o Web Audio fica
+mudo; contornar pediria um elemento `<audio>`.
+
+## ADR-O20 — A partida tem três formatos e a página não rola
+
+Em pé (celular e tablet em pé), deitado (paisagem com até 540 px de altura) e largo (900 px
+ou mais): as mesmas consultas em `screens/jogo/uso.ts` e em `estilos/jogo.css`. A arena vai
+de borda a borda e o canvas é medido pelo contêiner (`ResizeObserver`), com casa inteira e
+DPR até 3: 24 px em 360×640, 26 em 390×844, 30 em 844×390, 60 em 1366×820. Durante a
+partida `html[data-partida]` trava a rolagem; nada rola, nada dá zoom, nada seleciona.
+Deitado é o melhor jeito de jogar no celular: a arena ocupa a altura toda e os polegares
+ficam nas laterais. O tablet em pé ficou no formato "em pé", com a conversa na gaveta: um
+painel lateral ali custaria metade da casa.
+O relógio conta até **a arena começar a fechar**, que é o que o jogador quer saber, e não
+até o teto da rodada. "Sair" e "Encerrar partida" pedem confirmação e moram no menu, longe
+dos polegares. A tela fica acesa (`wakeLock`) enquanto a partida dura.
+
+## ADR-O21 — Direcional de área única, com zona morta e histerese
+
+O direcional continua uma área só (o dedo arrasta de uma direção para outra sem levantar),
+agora com a conta numa função pura e testada (`jogo/direcional.ts`): zona morta de 20% do
+raio parado e 11% andando, e o eixo só troca quando o outro passa de 1,28 vezes — é o que
+impede a tremedeira a 45°. A área de toque é maior que o desenho, o botão da bomba age no
+`pointerdown`, e os dois polegares valem ao mesmo tempo (conferido com toques simultâneos).
+Os controles de toque aparecem por `pointer: coarse` ou depois do primeiro toque real; o
+`maxTouchPoints > 0` de antes punha direcional em notebook com tela de toque. Canhoto troca
+os lados e fica em `localStorage`, por aparelho. Tecla apertada dentro de um diálogo não é
+do jogo: sem isso, Enter no botão de confirmação soltava bomba.
