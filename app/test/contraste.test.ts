@@ -42,6 +42,8 @@ const TEXTO: [string, string[]][] = [
   // A tela da partida: a ficha da caveira, e o relógio em alerta e fechando.
   ['maldicao', ['maldicao-fundo', 'fundo', 'superficie']],
   ['texto', ['maldicao-fundo']],
+  // O cartão da caveira nas regras: a descrição é escrita em cima do roxo dela.
+  ['texto-medio', ['maldicao-fundo']],
 ];
 
 describe('contraste dos tokens', () => {

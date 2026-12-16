@@ -846,7 +846,8 @@ button.menu-item { justify-content: flex-start; min-height: 52px; gap: var(--e-3
 .item-regra canvas { border-radius: var(--r-sm); }
 .item-regra-nome { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 750; }
 .item-regra-texto { color: var(--texto-medio); font-size: var(--t-2); line-height: 1.4; }
-.item-regra--caveira { background: var(--perigo-fundo); }
+/* Roxo, e não o vermelho do perigo: é a cor da caveira na arena (ficha, aura) e no placar. */
+.item-regra--caveira { background: var(--maldicao-fundo); }
 
 .regra-destaque {
   display: grid;

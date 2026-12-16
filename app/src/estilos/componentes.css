@@ -234,6 +234,7 @@ input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 600; }
 .selo--perigo { background: var(--perigo-fundo); color: var(--perigo); }
 .selo--frio { background: var(--frio-fundo); color: var(--frio); }
 .selo--fogo { background: var(--fogo-fundo); color: var(--fogo-texto); }
+.selo--maldicao { background: var(--maldicao-fundo); color: var(--maldicao); }
 
 .divisor {
   display: flex;

@@ -98,7 +98,7 @@ export function Regras({ aoFechar }: { aoFechar: () => void }) {
                     <span className="item-regra-nome">
                       {i.nome}
                       {i.raro && <span className="selo selo--frio">{i.raro}</span>}
-                      {i.tipo === 'CAVEIRA' && <span className="selo selo--perigo">maldição</span>}
+                      {i.tipo === 'CAVEIRA' && <span className="selo selo--maldicao">maldição</span>}
                     </span>
                     <p className="item-regra-texto">{i.texto}</p>
                   </div>
