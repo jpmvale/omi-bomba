@@ -24,7 +24,10 @@ mesma arquitetura de sala, convite e bots, e o mesmo jeito de publicar na VPS.
   em espiral, fechando a arena.
 - Registro de quem pegou quem e KDA no fim da partida.
 - Partida em 1, 2, 3 ou 5 rodadas vencidas; revanche ou volta à sala.
-- Teclado (setas/WASD + espaço) e toque (direcional e botão de bomba na tela).
+- Teclado (setas/WASD + espaço) e toque (direcional e botão de bomba na tela, para os dois
+  polegares; em pé ou deitado, e trocando os lados para canhoto).
+- Arte toda desenhada em código e efeitos sonoros sintetizados no navegador: nenhum arquivo
+  de imagem ou de áudio no jogo.
 - Chat com silenciar e expulsar; espectadores; reconexão sozinha, com um bot segurando o
   personagem enquanto a pessoa está fora.
 

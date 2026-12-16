@@ -1,0 +1,925 @@
+/* As telas de fora da partida: a casca e o fundo, a marca, a home, a sala,
+ * a conversa, as regras e a conexão. Tudo aqui é montado com as peças de
+ * `componentes.css`; a tela da partida mora em `jogo.css`. */
+
+/* ---------------------------------------------------------------------------
+   Casca e atmosfera
+   ------------------------------------------------------------------------- */
+
+.casca {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+
+/* Onde os avisos aparecem em cada tela (ver `tokens.css`). Na home, embaixo
+ * do topo: é onde se digita, e o teclado virtual cobre o pé da tela. Na sala,
+ * em cima da barra de ação. Na partida, embaixo — quem refizer a tela decide. */
+.casca[data-tela='home'], .casca[data-tela='entrando'] {
+  --avisos-topo: calc(var(--seg-topo) + 60px);
+  --avisos-base: auto;
+  --avisos-entrada: -14px;
+}
+/* Sala em tela larga: o cabeçalho tem uma faixa livre entre a marca e os
+ * botões, e o aviso cabe nela sem cobrir nada. No celular ele fica em cima da
+ * barra de ação (o padrão de `tokens.css`). */
+@media (min-width: 720px) {
+  .casca[data-tela='sala'] {
+    --avisos-topo: calc(var(--seg-topo) + 10px);
+    --avisos-base: auto;
+    --avisos-entrada: -14px;
+  }
+  /* Com a faixa de reconexão no topo, o aviso desce para não cobri-la. */
+  .casca[data-tela='sala']:has(.faixa-conexao) { --avisos-topo: calc(var(--seg-topo) + 44px); }
+}
+
+/* O fundo de noite: um clarão quente que vem de baixo (o fogo), um frio que
+ * vem de cima (a lua), o chão quadriculado da arena sumindo na distância e
+ * brasas subindo. Dois gradientes parados e catorze pontos que só animam
+ * `transform` e `opacity`. */
+.atmosfera {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 112%, rgba(255, 110, 31, 0.26), transparent 70%),
+    radial-gradient(ellipse 70% 45% at 12% -12%, rgba(86, 112, 196, 0.3), transparent 70%),
+    var(--fundo);
+}
+.atmosfera-chao {
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  bottom: -2px;
+  height: 46%;
+  background:
+    linear-gradient(rgba(157, 184, 255, 0.16) 2px, transparent 2px) 0 0 / 72px 72px,
+    linear-gradient(90deg, rgba(157, 184, 255, 0.16) 2px, transparent 2px) 0 0 / 72px 72px;
+  transform: perspective(520px) rotateX(62deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 78%);
+  mask-image: linear-gradient(to top, #000 0%, transparent 78%);
+}
+.brasa {
+  position: absolute;
+  bottom: -12px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--fogo-1);
+  box-shadow: 0 0 6px 1px rgba(255, 138, 31, 0.8);
+  opacity: 0;
+  animation: brasa-sobe var(--t) linear var(--d) infinite;
+  will-change: transform, opacity;
+}
+@keyframes brasa-sobe {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  8% { opacity: 0.9; }
+  60% { opacity: 0.5; }
+  100% { transform: translate3d(var(--dx), -96vh, 0) scale(0.4); opacity: 0; }
+}
+/* Na partida quem manda no quadro é o canvas: o fundo fica parado e mais escuro. */
+.casca[data-tela='jogo'] .brasa, .casca[data-tela='jogo'] .atmosfera-chao { display: none; }
+
+/* Transição de tela: a que chega aparece e sobe um nada. O fundo não é
+ * remontado, então nunca pisca. Onde há View Transitions o navegador ainda
+ * faz a troca cruzada com a tela que sai (ver `App.tsx`).
+ *
+ * A raiz da tela (`.tela`) anima SÓ a opacidade: uma animação de `transform`
+ * nela, mesmo terminada, viraria o bloco de referência de tudo que é
+ * `position: fixed` lá dentro — a barra de ação da sala parava de ser fixa e
+ * ia para o fim da página. Quem sobe são os filhos que estão no fluxo. */
+.tela { animation: tela-surge var(--d-3) linear backwards; }
+.tela > :where(header, section, form, .home-topo, .sala-corpo) { animation: tela-sobe var(--d-3) var(--curva) backwards; }
+@keyframes tela-surge { from { opacity: 0; } }
+@keyframes tela-sobe { from { transform: translateY(10px); } }
+::view-transition-old(root) { animation: vt-sai var(--d-2) ease-in both; }
+::view-transition-new(root) { animation: vt-entra var(--d-3) var(--curva) both; }
+@keyframes vt-sai { to { opacity: 0; transform: scale(0.985); } }
+@keyframes vt-entra { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---------------------------------------------------------------------------
+   Marca
+   ------------------------------------------------------------------------- */
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--marca, 44px);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* A bomba é o "O": o corpo dela tem a altura das maiúsculas e passa um nada
+ * da linha, como todo O; o pavio e a faísca sobem por cima do "m". */
+.marca-o {
+  align-self: flex-start;
+  width: 1.2em;
+  height: 1.2em;
+  margin: -0.21em -0.22em -0.2em -0.14em;
+}
+.marca-mi {
+  color: var(--texto);
+  text-shadow: 0 0.055em 0 #05070f;
+}
+.marca-bomba {
+  padding-right: 0.04em;
+  background: var(--grad-fogo-largo);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.055em 0 var(--fogo-base));
+}
+
+/* O pavio aceso: a faísca gira e pisca, o clarão respira. */
+.bomba-faisca {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: faisca 700ms steps(4, jump-none) infinite;
+}
+.bomba-clarao {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: clarao 1400ms ease-in-out infinite alternate;
+}
+@keyframes faisca {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(22deg) scale(0.8); }
+  100% { transform: rotate(45deg) scale(1); }
+}
+@keyframes clarao {
+  from { opacity: 0.55; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1.15); }
+}
+
+/* ---------------------------------------------------------------------------
+   Home
+   ------------------------------------------------------------------------- */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding:
+    calc(var(--seg-topo) + 8px)
+    calc(var(--seg-dir) + 16px)
+    calc(var(--seg-base) + 24px)
+    calc(var(--seg-esq) + 16px);
+}
+.home-topo { justify-content: flex-end; }
+
+.heroi {
+  --cor: var(--fogo-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-2);
+  text-align: center;
+}
+.heroi-texto { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.heroi h1 { line-height: 1; }
+.heroi-chamada { color: var(--texto-medio); font-size: var(--t-2); font-weight: 550; text-wrap: balance; }
+.heroi-pontos { display: none; }
+
+/* O palco: o personagem escolhido em cima de um clarão da cor dele. */
+.palco {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  isolation: isolate;
+}
+.palco::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 44%;
+  left: 50%;
+  width: 190%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--cor), transparent);
+  opacity: 0.3;
+  transform: translate(-50%, -50%);
+  transition: background-color var(--d-3) linear;
+}
+/* O chão do palco: a sombra que o boneco faz. */
+.palco::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: 22px;
+  width: 58%;
+  height: 12%;
+  border-radius: 50%;
+  background: rgba(3, 5, 14, 0.55);
+  filter: blur(6px);
+  transform: translateX(-50%);
+}
+.palco-boneco { animation: boneco-chega var(--d-3) var(--curva-mola) both; }
+/* O boneco animado já respira e pisca por conta própria; flutuar por CSS levaria a sombra do chão junto. */
+@keyframes boneco-chega {
+  from { opacity: 0; transform: translateY(14px) scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+.palco-nome {
+  font-size: var(--t-4);
+  font-weight: var(--peso-display);
+  letter-spacing: var(--aperto-display);
+  line-height: 1.2;
+}
+
+.entrada { display: flex; flex-direction: column; gap: var(--e-4); }
+.entrada > button { flex: none; }
+.entrada-codigo { align-items: flex-start; }
+.entrada-codigo input { flex: 1 1 0; min-width: 0; }
+.entrada-codigo button { flex: none; min-height: calc(var(--campo) - var(--b-alt)); }
+
+/* Quem chegou por convite: a sala que o espera, em destaque frio. */
+.convite-chegada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-2);
+  padding: var(--e-3) var(--e-4) var(--e-4);
+  border-radius: var(--r-lg);
+  background: var(--frio-fundo);
+  box-shadow: var(--luz), inset 0 0 0 1.5px rgba(157, 184, 255, 0.28);
+}
+.convite-chegada .rotulo { color: var(--frio); }
+.codigo-teclas { display: inline-flex; gap: 6px; }
+
+/* Os oito personagens: quatro por linha, todos à vista. */
+.personagens {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--e-2);
+}
+button.personagem {
+  --cor: var(--linha-forte);
+  --b-fundo: var(--superficie);
+  --b-cor: var(--texto-medio);
+  --b-base: #0a0e20;
+  --b-alt: 3px;
+  --b-luz: var(--luz);
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding: 6px 2px 7px;
+  border-radius: var(--r-md);
+  font-size: var(--t-2);
+  font-weight: 650;
+}
+button.personagem canvas { transition: transform var(--d-2) var(--curva-mola); }
+@media (hover: hover) {
+  button.personagem:hover:not(:disabled):not(.personagem--escolhido) { filter: none; --b-fundo: var(--superficie-2); --b-cor: var(--texto); }
+  button.personagem:hover:not(:disabled) canvas { transform: translateY(-2px) scale(1.06); }
+}
+button.personagem--escolhido {
+  --b-fundo: color-mix(in srgb, var(--cor) 24%, var(--superficie));
+  --b-cor: var(--texto);
+  --b-base: color-mix(in srgb, var(--cor) 60%, #05070f);
+  --b-luz: inset 0 0 0 2.5px var(--cor);
+  font-weight: 800;
+}
+button.personagem--escolhido canvas { transform: scale(1.1); }
+button.personagem:disabled { --b-fundo: transparent; --b-luz: inset 0 0 0 1.5px var(--linha); --b-base: transparent; }
+.personagem-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.personagem-uso {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--superficie-3);
+  color: var(--texto-medio);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Celular baixinho (360×640): o herói deita para a ação principal caber. */
+@media (max-width: 599px) and (max-height: 700px) {
+  .home { gap: var(--e-3); }
+  .heroi { flex-direction: row; justify-content: center; gap: var(--e-4); text-align: left; }
+  .heroi-texto { align-items: flex-start; order: 2; }
+  .heroi-chamada { max-width: 15em; }
+  .home .marca { --marca: 36px; }
+}
+
+@media (min-width: 600px) {
+  .home { max-width: 560px; justify-content: center; padding-bottom: calc(var(--seg-base) + 40px); }
+  .home .marca { --marca: 60px; }
+  .heroi-chamada { font-size: var(--t-3); }
+  .palco-nome { font-size: var(--t-5); }
+  .entrada {
+    padding: var(--e-5);
+    border-radius: var(--r-xl);
+    background: rgba(22, 28, 51, 0.86);
+    box-shadow: var(--luz), var(--sombra-2);
+  }
+  .personagens { gap: 10px; }
+}
+
+/* Tela larga: herói de um lado, formulário do outro. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 440px);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'topo topo' 'heroi entrada';
+    align-items: center;
+    column-gap: clamp(32px, 6vw, 96px);
+    max-width: 1180px;
+    padding-inline: 40px;
+  }
+  .home-topo { grid-area: topo; }
+  .heroi { grid-area: heroi; gap: var(--e-4); padding-bottom: 5vh; }
+  .entrada { grid-area: entrada; margin-bottom: 5vh; }
+  .home .marca { --marca: clamp(68px, 6.4vw, 96px); }
+  .heroi-chamada { font-size: var(--t-4); }
+  .palco-nome { font-size: var(--t-6); }
+  .heroi-pontos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--e-2) 20px;
+    color: var(--texto-medio);
+    font-size: var(--t-2);
+    font-weight: 600;
+  }
+  .heroi-pontos li { display: inline-flex; align-items: center; gap: 6px; }
+  .heroi-pontos svg { color: var(--fogo-texto); }
+}
+
+/* Monitor grande (1920×1080): a mesma composição, um degrau acima — sem isso
+ * ela vira uma ilha pequena no meio da tela. */
+@media (min-width: 1280px) and (min-height: 560px) {
+  .heroi-pontos { flex-wrap: nowrap; gap: 18px; white-space: nowrap; }
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr) 500px;
+    max-width: 1400px;
+    column-gap: 112px;
+  }
+  .home .marca { --marca: 116px; }
+  .heroi { gap: var(--e-5); }
+  .heroi-chamada { font-size: var(--t-5); }
+  .palco-nome { font-size: var(--t-7); }
+  .heroi-pontos { font-size: var(--t-3); gap: 28px; }
+  .entrada { padding: var(--e-6); gap: var(--e-5); }
+  .entrada button.personagem { padding-block: 10px; font-size: var(--t-3); }
+}
+
+/* Paisagem de celular (844×390): duas colunas baixas, sem o que é enfeite. */
+@media (min-width: 640px) and (max-height: 559px) {
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    grid-template-areas: 'topo entrada' 'heroi entrada';
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    column-gap: var(--e-5);
+    row-gap: 0;
+    max-width: 900px;
+    padding-bottom: calc(var(--seg-base) + 8px);
+  }
+  /* O topo vai para cima do herói: a coluna do formulário precisa da altura
+   * inteira para a ação principal caber em 390 px sem rolar. */
+  .home-topo { grid-area: topo; justify-content: flex-start; }
+  .heroi { grid-area: heroi; align-self: center; }
+  .entrada { grid-area: entrada; padding: 12px var(--e-4); gap: 10px; }
+  .entrada .campo { gap: 4px; }
+  .entrada button.personagem { padding-block: 2px 4px; }
+  .home .marca { --marca: 44px; }
+}
+
+/* ---------------------------------------------------------------------------
+   Sala (lobby)
+   ------------------------------------------------------------------------- */
+
+.sala {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-4);
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding:
+    calc(var(--seg-topo) + 8px)
+    calc(var(--seg-dir) + 16px)
+    calc(var(--seg-base) + var(--barra-fixa) + 20px)
+    calc(var(--seg-esq) + 16px);
+}
+.sala-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); min-height: var(--toque); }
+.sala-marca { display: inline-flex; padding-left: 4px; }
+.sala-marca .marca { --marca: 24px; }
+.sala-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-5); }
+.sala-principal { display: flex; flex-direction: column; gap: var(--e-5); min-width: 0; }
+
+/* O convite: o código em teclas de brinquedo, e o link. */
+.convite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3) var(--e-5);
+  padding: var(--e-4);
+  border-radius: var(--r-lg);
+  background: linear-gradient(115deg, var(--frio-fundo), var(--superficie) 70%);
+  box-shadow: var(--luz), var(--sombra-1);
+}
+.convite-codigo { display: flex; flex-direction: column; gap: 2px; }
+button.convite-teclas {
+  --b-fundo: transparent;
+  --b-cor: var(--texto-medio);
+  --b-alt: 0px;
+  --b-luz: none;
+  gap: var(--e-3);
+  min-height: 52px;
+  padding: 0 6px 0 0;
+  border-radius: var(--r-md);
+}
+button.convite-teclas:active:not(:disabled) { transform: scale(0.97); box-shadow: none; }
+button.convite-teclas .tecla { --tecla: 42px; background: var(--texto); color: var(--sobre-frio); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.1), 0 4px 0 var(--frio-base); }
+@media (hover: hover) {
+  button.convite-teclas:hover:not(:disabled) { filter: none; --b-cor: var(--texto); }
+}
+.convite-acoes { display: flex; flex: 1 1 240px; flex-direction: column; gap: var(--e-2); }
+.convite-acoes button { width: 100%; }
+
+.secao-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e-3); min-height: var(--toque); }
+.bots-nivel { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
+.bots-nivel-rotulo { display: inline-flex; align-items: center; gap: 6px; color: var(--texto-fraco); font-size: var(--t-2); font-weight: 600; }
+/* Em 360 px o robô sozinho diz "bots": a palavra não cabe ao lado do título. */
+@media (max-width: 399px) {
+  .bots-nivel-rotulo span { display: none; }
+  .bots-nivel .segmentado--compacto button { padding: 0 9px; }
+}
+/* Segmentado no título de uma seção: os botões têm os 44 px do toque, mas a
+ * peça não ganha moldura em volta deles. */
+.segmentado--compacto { padding: 0; }
+.segmentado--compacto::before { top: 5px; bottom: 5px; left: 4px; width: calc((100% - 8px) / var(--n)); }
+.segmentado--compacto button { padding: 0 12px; font-size: var(--t-2); }
+
+/* Os cinco lugares. No celular, linhas; em tela larga, cinco pedestais. */
+/* `minmax(0, 1fr)`: sem isso a coluna cresce até caber o apelido mais comprido
+ * sem quebra, e a lista passa da tela em 360 px. */
+.assentos { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); }
+.assento {
+  --cor: var(--linha-forte);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: 72px;
+  padding: 8px 10px 8px 12px;
+  border-radius: var(--r-lg);
+  background: var(--superficie);
+  box-shadow: var(--luz), var(--sombra-1);
+  transition: background-color var(--d-2) linear, box-shadow var(--d-2) linear;
+  animation: assento-chega var(--d-3) var(--curva-mola) both;
+}
+@keyframes assento-chega {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.assento--pronto {
+  background: color-mix(in srgb, var(--sucesso) 10%, var(--superficie));
+  box-shadow: var(--luz), inset 0 0 0 1.5px rgba(95, 227, 154, 0.5), var(--sombra-1);
+}
+.assento--vago {
+  background: rgba(22, 28, 51, 0.4);
+  box-shadow: inset 0 0 0 1.5px var(--linha);
+  animation: none;
+}
+.assento-buraco {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--texto-fraco);
+  box-shadow: inset 0 0 0 2px var(--linha-forte);
+  background: rgba(255, 255, 255, 0.03);
+}
+.assento-texto { display: flex; flex: 1 1 0; flex-direction: column; gap: 1px; min-width: 0; }
+.assento-nome { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-3); font-weight: 750; line-height: 1.25; }
+.assento--vago .assento-nome { color: var(--texto-medio); font-weight: 650; }
+.assento-papel { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-width: 0; color: var(--texto-fraco); font-size: var(--t-2); line-height: 1.3; }
+.assento-papel .selo { margin-right: 2px; }
+.assento-papel-par { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+/* "Mande o link ou chame um bot" quebra em 390 px: equilibrada, a segunda linha não fica só com "bot". */
+.assento--vago .assento-papel { text-wrap: balance; }
+@media (max-width: 399px) {
+  .assento { gap: 10px; padding-inline: 10px 6px; }
+  .assento-estado { padding-inline: 8px; }
+  /* Em 360 px a linha do anfitrião tem retrato, apelido, estado e botão: o apelido de 16 letras
+   * ficava com dez. O estado desce para a segunda linha, ao lado do papel, e a de cima é toda
+   * do apelido. (`display: contents` no texto: nome, papel e estado viram células da mesma grade.) */
+  .assento:not(.assento--vago) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: 1fr 1fr;
+    column-gap: 10px;
+    row-gap: 2px;
+  }
+  .assento:not(.assento--vago) > :first-child { grid-row: 1 / 3; }
+  .assento:not(.assento--vago) > .assento-texto { display: contents; }
+  .assento:not(.assento--vago) .assento-nome { grid-area: 1 / 2 / 2 / 4; align-self: end; }
+  .assento:not(.assento--vago) .assento-papel { grid-area: 2 / 2; align-self: start; }
+  /* -3 px: o selo é mais alto que a linha do papel; assim os dois textos ficam na mesma linha de base. */
+  .assento:not(.assento--vago) .assento-estado { grid-area: 2 / 3; align-self: start; margin-top: -3px; }
+  .assento:not(.assento--vago) > button.icone { grid-area: 1 / 4 / 3 / 5; }
+}
+.assento-estado {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--superficie-2);
+  color: var(--texto-fraco);
+  font-size: var(--t-1);
+  font-weight: 700;
+}
+.assento-estado--pronto {
+  background: var(--sucesso);
+  color: var(--sobre-sucesso);
+  animation: marca-estala var(--d-3) var(--curva-mola) both;
+}
+button.assento-trocar {
+  --b-fundo: transparent;
+  --b-alt: 0px;
+  --b-luz: none;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  flex: none;
+}
+button.assento-trocar:active:not(:disabled) { transform: scale(0.94); box-shadow: none; }
+.assento-lapis {
+  position: absolute;
+  left: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--texto);
+  color: var(--sobre-frio);
+  box-shadow: 0 0 0 3px var(--superficie);
+}
+button.assento-acao { flex: none; padding: 0 14px; }
+.assento > button.icone { flex: none; }
+
+.assistindo { display: flex; align-items: center; gap: var(--e-2); color: var(--texto-fraco); font-size: var(--t-2); }
+
+.regras-da-partida { display: flex; flex-direction: column; gap: var(--e-4); }
+.regras-da-partida-titulo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--e-3); }
+.opcao { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--e-2) var(--e-3); }
+.opcao-icone {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--fogo-fundo);
+  color: var(--fogo-texto);
+}
+.opcao-texto { display: flex; flex-direction: column; min-width: 0; }
+.opcao-nome { font-weight: 700; }
+.opcao .fraco { line-height: 1.35; }
+.opcao .segmentado { grid-column: 1 / -1; }
+
+.sala-conversa { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
+
+/* A barra de ação: fixa embaixo, sempre debaixo do polegar. */
+.barra-acao {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding:
+    10px
+    calc(var(--seg-dir) + 16px)
+    calc(var(--seg-base) + 10px)
+    calc(var(--seg-esq) + 16px);
+  background: rgba(11, 15, 31, 0.9);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 -1px 0 var(--linha), 0 -12px 32px rgba(3, 5, 14, 0.5);
+}
+.barra-acao-dentro { display: flex; flex-direction: column; gap: var(--e-2); max-width: 1148px; margin: 0 auto; }
+.barra-motivo { color: var(--texto-medio); font-size: var(--t-2); font-weight: 550; line-height: 1.3; text-align: center; }
+.barra-motivo--ok { color: var(--sucesso); font-weight: 750; }
+.barra-botoes { display: flex; align-items: flex-start; gap: var(--e-2); }
+.barra-botoes button { min-width: 0; padding-inline: 14px; }
+/* A ação da vez ocupa o que sobra e nunca quebra de linha; a menor cede e,
+ * no celular estreito, vira duas linhas pequenas. */
+.barra-botoes .cresce { flex: 1 0 auto; white-space: nowrap; }
+.barra-botoes .barra-menor { flex: 0 1 auto; font-size: var(--t-3); }
+@media (max-width: 439px) {
+  .barra-botoes .barra-menor { padding-inline: 10px; font-size: var(--t-2); line-height: 1.15; }
+}
+button.barra-assistir { flex: none; width: 56px; min-height: 56px; padding: 0; border-radius: var(--r-lg); }
+button.barra-assistir span { display: none; }
+
+.trocar { --cor: var(--fogo-2); }
+.palco--pequeno { margin: var(--e-2) 0; }
+/* Celular deitado: 390 px de altura não comportam o palco e as duas fileiras; o palco sai e
+ * quem diz qual é o escolhido é o próprio botão aceso. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .trocar .palco { display: none; }
+}
+button.menu-item { justify-content: flex-start; min-height: 52px; gap: var(--e-3); }
+
+@media (min-width: 480px) {
+  button.barra-assistir { width: auto; padding: 0 18px; }
+  button.barra-assistir span { display: inline; }
+}
+
+@media (min-width: 600px) {
+  .opcao { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .opcao .segmentado { grid-column: auto; min-width: 232px; }
+  .convite-acoes { flex: 0 1 300px; }
+}
+
+/* Cinco pedestais lado a lado. O `Lobby` usa a mesma medida (720 px) para
+ * escolher o tamanho do retrato: mudou aqui, mude lá. */
+@media (min-width: 720px) {
+  .sala {
+    gap: var(--e-5);
+    /* Em monitor alto a sala fica no meio da altura, em vez de grudada no topo. */
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-inline: calc(var(--seg-esq) + 24px) calc(var(--seg-dir) + 24px);
+  }
+  .sala-corpo { margin-block: auto; }
+  .barra-acao { padding-inline: calc(var(--seg-esq) + 24px) calc(var(--seg-dir) + 24px); }
+  .barra-acao-dentro { max-width: 1132px; }
+  .assentos { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--e-3); }
+  .assento {
+    flex-direction: column;
+    gap: 10px;
+    min-height: 228px;
+    padding: 22px 8px 14px;
+    text-align: center;
+  }
+  .assento-buraco { width: 84px; height: 84px; }
+  .assento > button.icone { --b-fundo: transparent; }
+  .assento-texto { flex: 0 0 auto; align-items: center; width: 100%; }
+  .assento-nome { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+  /* No pedestal sobra altura e falta largura: o apelido comprido usa duas linhas em vez de reticências. */
+  .assento-nome .corta {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .assento-papel { justify-content: center; text-align: center; }
+  .assento-estado, .assento--vago .assento-acao { margin-top: auto; }
+  .assento > button.icone { position: absolute; top: 4px; right: 4px; }
+  .barra-acao-dentro { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--e-4); }
+  .barra-motivo { flex: 1 1 0; text-align: left; font-size: var(--t-3); }
+  .barra-botoes { flex: 0 1 440px; }
+}
+
+/* Duas colunas: jogadores e regras | conversa. */
+@media (min-width: 1000px) {
+  .sala-corpo { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  .sala-conversa {
+    position: sticky;
+    top: 16px;
+    height: calc(100dvh - var(--barra-fixa) - 108px);
+    min-height: 320px;
+    max-height: 720px;
+  }
+  .sala-conversa .chat-lista { height: auto; flex: 1 1 0; }
+}
+
+/* Monitor grande: mais largura para os pedestais e para a conversa. */
+@media (min-width: 1600px) {
+  .sala { max-width: 1400px; }
+  .barra-acao-dentro { max-width: 1352px; }
+  .sala-corpo { grid-template-columns: minmax(0, 1fr) 400px; gap: var(--e-6); }
+  .assento { min-height: 252px; }
+}
+
+/* ---------------------------------------------------------------------------
+   Conversa
+   ------------------------------------------------------------------------- */
+
+.chat { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--e-2); min-width: 0; min-height: 0; }
+.chat-lista {
+  display: flex;
+  flex-direction: column;
+  height: var(--chat-altura, 260px);
+  min-height: 120px;
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-md);
+  background: var(--poco);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+.fala { display: flex; align-items: flex-start; gap: var(--e-2); margin-top: 10px; animation: fala-chega var(--d-2) var(--curva) both; }
+.fala:first-child { margin-top: auto; }
+.fala--continua { margin-top: 3px; }
+.fala--minha { justify-content: flex-end; }
+.fala-retrato { width: 28px; flex: none; padding-top: 2px; }
+.fala-balao {
+  display: flex;
+  flex-direction: column;
+  max-width: min(80%, 420px);
+  padding: 6px 12px 7px;
+  border-radius: 6px 16px 16px 16px;
+  background: var(--superficie-2);
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.fala--continua .fala-balao { border-radius: 16px; }
+.fala--minha .fala-balao { border-radius: 16px 6px 16px 16px; background: var(--fogo-fundo); }
+.fala--minha.fala--continua .fala-balao { border-radius: 16px; }
+.fala-autor { font-size: var(--t-1); font-weight: 750; color: var(--texto-medio); }
+/* Nas minhas falas o lado e a cor já dizem de quem é: o "Você" fica só para quem ouve a tela. */
+.fala--minha .fala-autor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fala-assistindo { color: var(--texto-fraco); font-weight: 500; }
+@keyframes fala-chega {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.chat-envio { display: flex; align-items: flex-start; gap: var(--e-2); }
+.chat-envio input { flex: 1 1 0; min-width: 0; }
+.chat-envio button { flex: none; width: var(--campo); min-height: calc(var(--campo) - var(--b-alt)); padding: 0; }
+
+/* ---------------------------------------------------------------------------
+   Regras ("Como se joga")
+   ------------------------------------------------------------------------- */
+
+.regras { display: flex; flex-direction: column; gap: var(--e-5); }
+.regras-topo { position: sticky; top: -22px; z-index: 1; margin: -22px calc(-1 * var(--e-4)) 0; padding: 22px var(--e-4) var(--e-2); background: var(--superficie); border-radius: var(--r-xl) var(--r-xl) 0 0; }
+.regras-abertura { color: var(--texto-medio); font-size: var(--t-4); line-height: 1.4; }
+.regras-abertura strong { color: var(--texto); }
+.regra { display: flex; flex-direction: column; gap: var(--e-3); }
+.regra > h3 { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-5); }
+.regra > h3 .regra-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--grad-fogo);
+  color: var(--sobre-fogo);
+  font-size: var(--t-2);
+  letter-spacing: 0;
+}
+.regra p { color: var(--texto-medio); line-height: 1.45; }
+.regra p strong { color: var(--texto); }
+
+/* Controles desenhados: teclado de um lado, toque do outro. */
+.controles-desenho { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); }
+.controle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-4) var(--e-2) var(--e-3);
+  border-radius: var(--r-lg);
+  background: var(--poco);
+  text-align: center;
+}
+.controle-desenho { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-2); min-height: 108px; }
+.controle-desenho--toque { flex-direction: row; gap: var(--e-3); }
+.controle .rotulo { color: var(--texto-medio); }
+.controle-legenda { color: var(--texto-fraco); font-size: var(--t-2); line-height: 1.35; }
+.setas { display: grid; grid-template-columns: repeat(3, auto); gap: 4px; }
+.setas .tecla { --tecla: 30px; }
+.setas .tecla:first-child { grid-column: 2; }
+.setas .tecla:nth-child(2) { grid-column: 1; }
+.controle-desenho > .tecla { --tecla: 30px; min-width: 98px; }
+.mini-direcional {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--superficie-2);
+  box-shadow: var(--luz), inset 0 0 0 1.5px var(--linha-forte);
+  color: var(--texto-medio);
+}
+.mini-direcional svg { position: absolute; inset: 0; margin: auto; }
+.mini-bomba {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--fogo-2), var(--fogo-3));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #8f2414;
+}
+
+/* Fatos curtos em três colunas: um número grande e uma frase. */
+/* No celular dois em cima e o terceiro, que tem a frase mais comprida, deitado embaixo. */
+.fatos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); }
+.fato:last-child { grid-column: 1 / -1; }
+.fato { display: flex; flex-direction: column; gap: 2px; padding: var(--e-3); border-radius: var(--r-md); background: var(--poco); }
+.fato-numero { color: var(--fogo-texto); font-size: var(--t-5); font-weight: var(--peso-display); letter-spacing: var(--aperto-display); line-height: 1.1; }
+.fato-texto { color: var(--texto-medio); font-size: var(--t-2); line-height: 1.35; }
+
+.itens { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); }
+.item-regra { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: var(--e-3); padding: var(--e-2) var(--e-3) var(--e-2) var(--e-2); border-radius: var(--r-md); background: var(--poco); }
+.item-regra canvas { border-radius: var(--r-sm); }
+.item-regra-nome { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 750; }
+.item-regra-texto { color: var(--texto-medio); font-size: var(--t-2); line-height: 1.4; }
+/* Roxo, e não o vermelho do perigo: é a cor da caveira na arena (ficha, aura) e no placar. */
+.item-regra--caveira { background: var(--maldicao-fundo); }
+
+.regra-destaque {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--e-3);
+  padding: var(--e-3) var(--e-4) var(--e-3) var(--e-3);
+  border-radius: var(--r-lg);
+  background: var(--frio-fundo);
+}
+.regra-destaque > svg {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: rgba(157, 184, 255, 0.16);
+  color: var(--frio);
+}
+.regra-destaque--fogo { background: var(--fogo-fundo); }
+.regra-destaque--fogo > svg { background: rgba(255, 138, 31, 0.18); color: var(--fogo-texto); }
+.regra-destaque h3 { font-size: var(--t-4); margin-bottom: 2px; }
+.regra-destaque p { color: var(--texto-medio); font-size: var(--t-2); line-height: 1.45; }
+.regra-destaque p strong { color: var(--texto); }
+
+@media (min-width: 700px) {
+  .regras-topo { top: calc(-1 * var(--e-5)); margin: calc(-1 * var(--e-5)) calc(-1 * var(--e-5)) 0; padding: var(--e-5) var(--e-5) var(--e-2); }
+  .itens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fatos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fato:last-child { grid-column: auto; }
+  .controle-desenho { flex-direction: row; gap: var(--e-4); min-height: 92px; }
+  .regras-dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); }
+}
+
+/* ---------------------------------------------------------------------------
+   Conexão
+   ------------------------------------------------------------------------- */
+
+/* A faixa de reconexão mora no fluxo, no topo: empurra a tela em vez de
+ * cobrir o cabeçalho. */
+.faixa-conexao {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  padding: calc(var(--seg-topo) + 6px) var(--e-4) 6px;
+  background: var(--aviso-fundo);
+  color: var(--aviso);
+  font-size: var(--t-2);
+  font-weight: 650;
+  box-shadow: 0 1px 0 rgba(255, 201, 77, 0.25);
+  animation: faixa-desce var(--d-2) var(--curva) both;
+}
+@keyframes faixa-desce {
+  from { opacity: 0; transform: translateY(-100%); }
+  to { opacity: 1; transform: none; }
+}
+
+.bloqueio { display: flex; flex-direction: column; align-items: center; gap: var(--e-4); text-align: center; }
+.bloqueio-icone {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--aviso-fundo);
+  color: var(--aviso);
+}
+.bloqueio h2 { font-size: var(--t-5); }
+.bloqueio p { color: var(--texto-medio); }
+.bloqueio .pilha { width: 100%; }

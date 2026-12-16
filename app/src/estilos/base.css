@@ -1,0 +1,89 @@
+/* Base: o chão comum a toda tela. Nada aqui tem cara de componente. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--fundo);
+  /* Toque duplo não dá zoom (o botão da bomba é apertado em rajada); a pinça
+     continua valendo, porque zoom é acessibilidade. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte);
+  font-size: var(--t-3);
+  line-height: 1.5;
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* Nenhuma tela rola na horizontal em 360 px. */
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv11', 'ss03';
+}
+
+button, input { font: inherit; color: inherit; }
+h1, h2, h3 { font-weight: var(--peso-display); letter-spacing: var(--aperto-display); line-height: 1.1; }
+ul { list-style: none; }
+svg { display: block; flex: none; }
+
+/* Foco visível, o mesmo em todo elemento focável: aprender uma vez basta.
+ * Só no teclado (`:focus-visible`): o toque não deixa anel grudado. */
+:focus { outline: none; }
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+::selection { background: var(--fogo-2); color: var(--sobre-fogo); }
+
+/* Barras de rolagem discretas nas listas internas (conversa, gaveta). */
+* { scrollbar-width: thin; scrollbar-color: var(--linha-forte) transparent; }
+
+/* --- Utilitários de composição. Poucos, de propósito. */
+.pilha { display: flex; flex-direction: column; gap: var(--e-3); }
+.linha { display: flex; gap: var(--e-2); align-items: center; }
+.entre { justify-content: space-between; }
+.cresce { flex: 1 1 0; min-width: 0; }
+.corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.centro { text-align: center; }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Texto. */
+.display { font-weight: var(--peso-display); letter-spacing: var(--aperto-display); line-height: 1.05; }
+.rotulo {
+  font-size: var(--t-1);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+}
+.fraco { color: var(--texto-fraco); font-size: var(--t-2); }
+.medio { color: var(--texto-medio); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Quem pediu menos movimento recebe corte seco: nada desliza, nada pulsa. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

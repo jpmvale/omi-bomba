@@ -1,0 +1,543 @@
+/* Componentes: as peças que toda tela usa. A lista e o jeito de usar estão no
+ * cabeçalho de `estilos.css`. Cada peça tem os quatro estados: `:hover` (só
+ * onde existe ponteiro que paira — no toque ele ficaria grudado), `:active`,
+ * `:focus-visible` (o anel de `base.css`) e `disabled`. */
+
+/* ---------------------------------------------------------------------------
+   Botão
+
+   O `button` sem classe É o primário: gordinho, de fogo, com a borda de baixo
+   que afunda ao apertar. As variantes só trocam as quatro variáveis `--b-*`.
+   A borda 3D mora na `box-shadow` e a `margin-bottom` guarda o lugar dela:
+   assim o que vem embaixo nunca é coberto e a caixa do botão não muda de
+   tamanho ao afundar.
+   ------------------------------------------------------------------------- */
+
+button {
+  --b-fundo: var(--grad-fogo);
+  --b-cor: var(--sobre-fogo);
+  --b-base: var(--fogo-base);
+  --b-alt: 4px;
+  --b-luz: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  min-height: var(--toque);
+  padding: 0 18px;
+  margin-bottom: var(--b-alt);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--b-fundo);
+  color: var(--b-cor);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: var(--b-luz), 0 var(--b-alt) 0 var(--b-base);
+  transition:
+    transform var(--d-1) var(--curva),
+    box-shadow var(--d-1) var(--curva),
+    filter var(--d-1) linear,
+    background-color var(--d-1) linear,
+    color var(--d-1) linear;
+}
+button:active:not(:disabled) {
+  transform: translateY(calc(var(--b-alt) - 1px));
+  box-shadow: var(--b-luz), 0 1px 0 var(--b-base);
+  transition-duration: 40ms;
+}
+@media (hover: hover) {
+  button:hover:not(:disabled):not(:active) { filter: brightness(1.07); }
+}
+button:disabled {
+  --b-fundo: var(--superficie-2);
+  --b-cor: var(--texto-fraco);
+  --b-base: #10152a;
+  --b-luz: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  cursor: not-allowed;
+}
+/* Ocupado (`aria-busy`): desabilitado porque a ação já está a caminho, não porque falte algo.
+ * Continua aceso: apagar o botão por um instante e trocar de tela logo depois era um pisca. */
+button[aria-busy='true']:disabled {
+  --b-fundo: var(--grad-fogo);
+  --b-cor: var(--sobre-fogo);
+  --b-base: var(--fogo-base);
+  --b-luz: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  cursor: progress;
+}
+
+/* Secundário frio: a ação que convida, mas não é a principal da tela. */
+button.frio {
+  --b-fundo: var(--frio);
+  --b-cor: var(--sobre-frio);
+  --b-base: var(--frio-base);
+}
+
+/* Fantasma: plano, sem borda 3D. Afunda encolhendo um nada. */
+button.fantasma, button.perigo, button.icone {
+  --b-fundo: rgba(255, 255, 255, 0.045);
+  --b-cor: var(--texto);
+  --b-alt: 0px;
+  --b-luz: inset 0 0 0 1.5px var(--linha-forte);
+  font-weight: 650;
+}
+button.fantasma:active:not(:disabled), button.perigo:active:not(:disabled), button.icone:active:not(:disabled) {
+  transform: scale(0.96);
+  box-shadow: var(--b-luz);
+  background: rgba(255, 255, 255, 0.1);
+}
+@media (hover: hover) {
+  button.fantasma:hover:not(:disabled), button.icone:hover:not(:disabled) { filter: none; background: rgba(255, 255, 255, 0.09); }
+  button.perigo:hover:not(:disabled) { filter: none; background: var(--perigo-fundo); }
+}
+button.fantasma:disabled, button.perigo:disabled, button.icone:disabled {
+  --b-fundo: transparent;
+  --b-luz: inset 0 0 0 1.5px var(--linha);
+  --b-cor: var(--texto-fraco);
+  opacity: 0.6;
+}
+
+button.perigo {
+  --b-cor: var(--perigo);
+  --b-luz: inset 0 0 0 1.5px var(--perigo-base);
+}
+
+/* Botão-ícone: quadrado do tamanho do toque, sem contorno. O `aria-label` diz o que faz. */
+button.icone {
+  --b-fundo: rgba(255, 255, 255, 0.06);
+  --b-luz: none;
+  --b-cor: var(--texto-medio);
+  width: var(--toque);
+  min-width: var(--toque);
+  height: var(--toque);
+  padding: 0;
+}
+
+/* Tamanhos e largura. */
+button.grande {
+  --b-alt: 5px;
+  min-height: 56px;
+  padding: 0 24px;
+  border-radius: var(--r-lg);
+  font-size: var(--t-4);
+  font-weight: 800;
+}
+button.bloco { width: 100%; }
+/* Os planos não têm borda de baixo, nem quando são grandes. */
+button.grande:is(.fantasma, .perigo, .icone, .texto) { --b-alt: 0px; }
+
+/* Botão que parece texto: para a ação menor da tela ("Como se joga"). */
+button.texto {
+  --b-fundo: transparent;
+  --b-cor: var(--texto-medio);
+  --b-alt: 0px;
+  --b-luz: none;
+  font-weight: 650;
+  padding: 0 var(--e-3);
+}
+button.texto:active:not(:disabled) { transform: scale(0.97); box-shadow: none; }
+@media (hover: hover) {
+  button.texto:hover:not(:disabled) { filter: none; color: var(--texto); background: rgba(255, 255, 255, 0.05); }
+}
+
+/* Quem agrupa botões-ícone de terceiros (o `<BotaoSom>` chega como `.fantasma`):
+ * dentro de `.icones` todo botão vira quadrado de ícone. */
+.icones { display: flex; align-items: center; gap: var(--e-2); }
+.icones > button:not(.texto) {
+  --b-fundo: rgba(255, 255, 255, 0.06);
+  --b-luz: none;
+  --b-cor: var(--texto-medio);
+  --b-alt: 0px;
+  width: var(--toque);
+  min-width: var(--toque);
+  height: var(--toque);
+  padding: 0 !important;
+  font-size: var(--t-4);
+}
+
+/* ---------------------------------------------------------------------------
+   Campo de texto
+   ------------------------------------------------------------------------- */
+
+input {
+  width: 100%;
+  min-height: var(--campo);
+  padding: 0 var(--e-4);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--poco);
+  box-shadow: inset 0 0 0 1.5px var(--contorno), inset 0 2px 4px rgba(0, 0, 0, 0.35);
+  /* 16 px: abaixo disso o iOS dá zoom na página ao focar o campo. */
+  font-size: 16px;
+  font-weight: 600;
+  transition: box-shadow var(--d-1) linear;
+}
+input::placeholder { color: var(--texto-fraco); font-weight: 500; opacity: 1; }
+@media (hover: hover) {
+  input:hover:not(:disabled):not(:focus) { box-shadow: inset 0 0 0 1.5px var(--texto-fraco), inset 0 2px 4px rgba(0, 0, 0, 0.35); }
+}
+input:focus, input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--fogo-2), 0 0 0 4px rgba(255, 138, 31, 0.22);
+}
+input:disabled { opacity: 0.55; cursor: not-allowed; }
+/* Não fica escondido atrás da barra de ação fixa ao ser rolado para a vista. */
+input { scroll-margin-block: 24px calc(var(--barra-fixa) + 24px); }
+
+.campo { display: flex; flex-direction: column; gap: 6px; }
+.campo-dica { font-size: var(--t-2); color: var(--texto-fraco); min-height: 1.5em; }
+.campo-dica--aviso { color: var(--aviso); }
+/* Campo do código da sala: letras grandes e espaçadas, como o código impresso. */
+input.codigo {
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 600; }
+
+/* ---------------------------------------------------------------------------
+   Cartão, selo, divisor, estado vazio
+   ------------------------------------------------------------------------- */
+
+.cartao {
+  background: var(--superficie);
+  border-radius: var(--r-lg);
+  padding: var(--e-4);
+  box-shadow: var(--luz), var(--sombra-1);
+}
+.cartao--alto { box-shadow: var(--luz), var(--sombra-2); }
+
+/* Selo: um estado em uma palavra, com a cor do estado. */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--superficie-2);
+  color: var(--texto-medio);
+  font-size: var(--t-1);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.selo--sucesso { background: var(--sucesso-fundo); color: var(--sucesso); }
+.selo--aviso { background: var(--aviso-fundo); color: var(--aviso); }
+.selo--perigo { background: var(--perigo-fundo); color: var(--perigo); }
+.selo--frio { background: var(--frio-fundo); color: var(--frio); }
+.selo--fogo { background: var(--fogo-fundo); color: var(--fogo-texto); }
+.selo--maldicao { background: var(--maldicao-fundo); color: var(--maldicao); }
+
+.divisor {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  color: var(--texto-fraco);
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+.divisor::before, .divisor::after { content: ''; flex: 1; height: 1.5px; border-radius: 1px; background: var(--linha); }
+.divisor:empty { gap: 0; }
+
+.vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  margin: auto;
+  padding: var(--e-4);
+  color: var(--texto-fraco);
+  font-size: var(--t-2);
+  text-align: center;
+}
+.vazio svg { color: var(--linha-forte); }
+
+/* ---------------------------------------------------------------------------
+   Tecla: um quadradinho de brinquedo com uma letra. O código da sala é feito
+   delas, e os controles desenhados nas regras também.
+   ------------------------------------------------------------------------- */
+
+.tecla {
+  --tecla: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tecla);
+  height: var(--tecla);
+  flex: none;
+  border-radius: calc(var(--tecla) * 0.26);
+  background: var(--superficie-3);
+  color: var(--texto);
+  font-size: calc(var(--tecla) * 0.5);
+  font-weight: 850;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 calc(var(--tecla) * 0.09) 0 #0d1126;
+}
+.tecla--larga { width: auto; padding: 0 calc(var(--tecla) * 0.5); font-size: calc(var(--tecla) * 0.34); font-weight: 750; }
+
+/* ---------------------------------------------------------------------------
+   Segmentado: escolha entre poucas opções. O selecionado é uma peça que
+   desliza por baixo dos rótulos. `<Segmentado>` põe `--n` (quantas opções) e
+   `--i` (qual está marcada) no elemento.
+   ------------------------------------------------------------------------- */
+
+.segmentado {
+  --n: 1;
+  --i: 0;
+  position: relative;
+  display: flex;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--poco);
+  box-shadow: inset 0 0 0 1.5px var(--linha);
+  isolation: isolate;
+}
+.segmentado::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--n));
+  border-radius: calc(var(--r-md) - 3px);
+  background: var(--grad-fogo);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 2px 0 var(--fogo-base);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform var(--d-2) var(--curva-mola);
+}
+.segmentado button {
+  --b-fundo: transparent;
+  --b-cor: var(--texto-medio);
+  --b-alt: 0px;
+  --b-luz: none;
+  flex: 1 1 0;
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: 0 6px;
+  border-radius: calc(var(--r-md) - 3px);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.segmentado button:active:not(:disabled) { transform: scale(0.94); box-shadow: none; }
+.segmentado button[aria-pressed='true'] { --b-cor: var(--sobre-fogo); font-weight: 800; }
+@media (hover: hover) {
+  .segmentado button:hover:not(:disabled):not([aria-pressed='true']) { filter: none; color: var(--texto); background: rgba(255, 255, 255, 0.06); }
+  .segmentado button[aria-pressed='true']:hover { filter: none; }
+}
+/* Só leitura (quem não é o anfitrião): a peça fica fria, nada convida ao toque. */
+.segmentado--travado { box-shadow: none; background: rgba(7, 10, 22, 0.6); }
+.segmentado--travado::before { background: var(--superficie-3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.segmentado--travado button { --b-fundo: transparent; --b-cor: var(--texto-fraco); opacity: 1; cursor: default; }
+.segmentado--travado button[aria-pressed='true'] { --b-cor: var(--texto); }
+
+/* ---------------------------------------------------------------------------
+   Avatar: o retrato num círculo com o anel na cor do personagem (`--cor`).
+   ------------------------------------------------------------------------- */
+
+.avatar {
+  --cor: var(--linha-forte);
+  --avatar: 48px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--avatar);
+  height: var(--avatar);
+  flex: none;
+  border-radius: 50%;
+  background: var(--superficie-2);
+  background: color-mix(in srgb, var(--cor) 22%, var(--superficie));
+  box-shadow: 0 0 0 2.5px var(--cor), 0 0 0 5px rgba(0, 0, 0, 0.25);
+}
+.avatar canvas { display: block; }
+.avatar--apagado { --cor: var(--linha-forte) !important; }
+/* A bolinha de estado no canto do avatar (pronto, caiu). */
+.avatar-marca {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sucesso);
+  color: var(--sobre-sucesso);
+  box-shadow: 0 0 0 3px var(--superficie);
+  animation: marca-estala var(--d-3) var(--curva-mola) both;
+}
+@keyframes marca-estala {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+/* ---------------------------------------------------------------------------
+   Gaveta / modal: sobe de baixo no celular, aparece no centro em tela larga.
+   `<Gaveta>` cuida do `Esc`, do foco preso e da saída animada; as classes
+   sozinhas (como a tela do jogo usa hoje) já dão a entrada.
+   ------------------------------------------------------------------------- */
+
+.gaveta-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: calc(var(--seg-topo) + 20px) var(--seg-dir) 0 var(--seg-esq);
+  background: rgba(4, 6, 14, 0.74);
+  animation: fundo-entra var(--d-2) linear both;
+}
+.gaveta {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--superficie);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  padding: 22px var(--e-4) calc(var(--e-5) + var(--seg-base));
+  box-shadow: var(--luz), var(--sombra-3);
+  animation: gaveta-sobe var(--d-3) var(--curva) both;
+}
+/* A alça: diz "isto desce" sem precisar de texto. */
+.gaveta::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 2px;
+  background: var(--linha-forte);
+}
+/* Bloqueio (sem `aoFechar`): não desce, então não tem alça. */
+.gaveta--presa::before { display: none; }
+.gaveta-fundo--saindo { animation: fundo-sai var(--d-2) linear both; }
+.gaveta-fundo--saindo .gaveta { animation: gaveta-desce var(--d-2) ease-in both; }
+.gaveta-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  min-height: var(--toque);
+}
+.gaveta-topo h2 { font-size: var(--t-6); }
+
+@media (min-width: 700px) {
+  .gaveta-fundo { align-items: center; padding: 24px; }
+  .gaveta {
+    border-radius: var(--r-xl);
+    padding: var(--e-5);
+    animation-name: gaveta-surge;
+  }
+  .gaveta::before { display: none; }
+  .gaveta-fundo--saindo .gaveta { animation-name: gaveta-some; }
+  .gaveta--estreita { max-width: 400px; }
+  .gaveta--larga { max-width: 760px; }
+}
+
+@keyframes fundo-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fundo-sai { from { opacity: 1; } to { opacity: 0; } }
+@keyframes gaveta-sobe { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes gaveta-desce { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes gaveta-surge { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes gaveta-some { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(0.97); } }
+
+/* ---------------------------------------------------------------------------
+   Aviso (toast). A posição da pilha vem de variáveis (`--avisos-*`) que cada
+   tela define: o aviso nunca cai em cima de cabeçalho, placar ou arena.
+   ------------------------------------------------------------------------- */
+
+.avisos {
+  position: fixed;
+  z-index: 50;
+  left: calc(var(--seg-esq) + 12px);
+  right: calc(var(--seg-dir) + 12px);
+  top: var(--avisos-topo);
+  bottom: var(--avisos-base);
+  display: flex;
+  flex-direction: column;
+  align-items: var(--avisos-alinha);
+  gap: var(--e-2);
+  pointer-events: none;
+}
+.avisos-regiao { display: contents; }
+/* Com uma gaveta aberta (no celular ela sobe de baixo e cobre a tela quase toda) o lugar que a
+ * tela escolheu para os avisos fica DENTRO da gaveta: em cima da lista de conversa, do ícone da
+ * confirmação, dos personagens. Enquanto ela estiver aberta, os avisos sobem para a faixa
+ * escurecida do alto, a única que a gaveta não usa. */
+@media (max-width: 699px) {
+  html:has(.gaveta-fundo) .casca[data-tela] {
+    --avisos-topo: calc(var(--seg-topo) + 6px);
+    --avisos-base: auto;
+    --avisos-entrada: -14px;
+  }
+}
+.aviso {
+  --aviso-cor: var(--frio);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(100%, 440px);
+  padding: 10px 16px 10px 12px;
+  border-radius: var(--r-lg);
+  background: var(--superficie-2);
+  color: var(--texto);
+  font-size: var(--t-3);
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: var(--luz), inset 3px 0 0 var(--aviso-cor), var(--sombra-2);
+  animation: aviso-entra var(--d-3) var(--curva-mola) both;
+}
+.aviso svg { color: var(--aviso-cor); }
+.aviso--erro { --aviso-cor: var(--perigo); background: var(--perigo-fundo); }
+.aviso--ponto { --aviso-cor: var(--fogo-1); background: var(--fogo-fundo); }
+.aviso--saindo { animation: aviso-sai var(--d-2) ease-in both; }
+@keyframes aviso-entra {
+  from { opacity: 0; transform: translateY(var(--avisos-entrada)) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes aviso-sai {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.94); }
+}
+
+/* ---------------------------------------------------------------------------
+   Carregando: a bomba da marca com o pavio aceso, e uma frase.
+   ------------------------------------------------------------------------- */
+
+.carregando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-4);
+  min-height: 60vh;
+  min-height: 60dvh;
+  color: var(--texto-medio);
+  font-weight: 650;
+  /* Só aparece se a espera passar de um instante: carregando que pisca é ruído. */
+  animation: carregando-surge var(--d-3) 250ms linear both;
+}
+.carregando-bomba { animation: carregando-pulsa 900ms ease-in-out infinite alternate; }
+@keyframes carregando-surge { from { opacity: 0; } to { opacity: 1; } }
+@keyframes carregando-pulsa {
+  from { transform: scale(0.94) rotate(-4deg); }
+  to { transform: scale(1.04) rotate(4deg); }
+}
+
+.girando { animation: girar 800ms linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }

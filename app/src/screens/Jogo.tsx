@@ -1,19 +1,49 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { NOME_DO_PERSONAGEM, type ChatMessage, type Personagem, type RoomView } from '@omi-bomba/protocol';
-import { ALCANCE_INICIAL, type Abate, type Dir, type MatchView } from '@omi-bomba/rules';
+import type { ChatMessage, Personagem, RoomView } from '@omi-bomba/protocol';
+import { TICK_MS, type Dir, type MatchView } from '@omi-bomba/rules';
+import { BotaoSom } from '../components/BotaoSom';
+import { Carregando } from '../components/Carregando';
 import { Chat } from '../components/Chat';
 import { Controles } from '../components/Controles';
-import { Retrato } from '../components/Retrato';
+import { Gaveta } from '../components/Gaveta';
+import { Icone } from '../components/Icone';
 import { quadroAnterior, quadroAtual, useArena } from '../jogo/arena';
-import { desenharArena, medir, segundosRestantes } from '../jogo/desenho';
+import { desenharArena, medir } from '../jogo/desenho';
+import { direcoesDoFantasma } from '../jogo/direcional';
 import { ligarControles, type Controle } from '../jogo/entrada';
 import { criarPrevisao, type Previsao } from '../jogo/previsao';
+import { FimDePartida } from './jogo/FimDePartida';
+import { vitorias, type NomeDe } from './jogo/frases';
+import { Menu } from './jogo/Menu';
+import { Contagem, FimDaRodada, Registro } from './jogo/Momentos';
+import { MeuEstado, Placar } from './jogo/Placar';
+import { useCalmo, useCanhoto, useFormato, useTelaAcesa, useTelaCheia, useToque } from './jogo/uso';
 
 type Enviar = (tipo: string, payload?: unknown) => void;
 
-/** A arena: placar em cima, o jogo no meio, controles e conversa em volta. */
+/** Densidade máxima do canvas: acima de 3 ninguém vê a diferença, e o celular paga em bateria. */
+const DPR_MAX = 3;
+/** Teto de pixels do canvas (monitor grande com densidade 2): além disto a pintura a 60 qps pesa à toa. */
+const PIXELS_MAX = 5_000_000;
+/** Nos últimos segundos antes de a arena fechar o relógio muda de cor. */
+const ALERTA_S = 10;
+
+/**
+ * A tela da partida.
+ *
+ * A arena é a estrela: ela ocupa o que a tela tem, e todo o resto se arruma
+ * em volta, de três jeitos (`useFormato`, e as mesmas consultas em
+ * `estilos/jogo.css`): celular em pé (cabeçalho, placar, arena de borda a
+ * borda, controles na zona do polegar), celular deitado (arena no meio, um
+ * polegar de cada lado) e tela larga (arena grande e painel lateral com
+ * placar e conversa). A página não rola: a partida é uma folha fixa do
+ * tamanho da janela.
+ *
+ * O tamanho do canvas é o do contêiner que o CSS deu a ele (`ResizeObserver`),
+ * arredondado para a casa inteira.
+ */
 export function Jogo({
-  sala, eu, chat, naoLidas, enviar, aoSair, aoAbrirRegras, aoLerChat,
+  sala, eu, chat, naoLidas, enviar, aoSair, aoAbrirRegras, aoVerChat,
 }: {
   sala: RoomView;
   eu: string;
@@ -22,7 +52,8 @@ export function Jogo({
   enviar: Enviar;
   aoSair: () => void;
   aoAbrirRegras: () => void;
-  aoLerChat: () => void;
+  /** A conversa está na tela (painel ou gaveta aberta)? Quem conta as não lidas é o App. */
+  aoVerChat: (aVista: boolean) => void;
 }) {
   const v = useArena() ?? sala.match;
   const caixa = useRef<HTMLDivElement>(null);
@@ -30,12 +61,12 @@ export function Jogo({
   const controle = useRef<Controle | null>(null);
   const previsao = useRef<Previsao | null>(null);
   const [chatAberto, setChatAberto] = useState(false);
-  // Controle na tela para quem tem toque, mesmo que também tenha mouse (tablet
-  // com teclado): sobra espaço, e quem tem teclado ignora.
-  const toque = useMemo(
-    () => (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0,
-    [],
-  );
+  const [menuAberto, setMenuAberto] = useState(false);
+  const formato = useFormato();
+  const toque = useToque();
+  const calmo = useCalmo();
+  const telaCheia = useTelaCheia();
+  const [canhoto, setCanhoto] = useCanhoto();
 
   const euJogador = sala.players.find((p) => p.id === eu);
   const jogo = v && v.playerOrder.includes(eu) && !euJogador?.bot ? v : null;
@@ -44,6 +75,9 @@ export function Jogo({
     [sala.players],
   );
   const matchId = v?.matchId ?? null;
+  const acabou = sala.status === 'FIM_DE_PARTIDA' || (v?.endReason ?? null) !== null;
+  /** O que ocupa a base da tela: é o CSS que decide quanto espaço cada um pede. */
+  const base = acabou ? 'fim' : !jogo ? 'assistindo' : toque ? 'toque' : 'teclado';
 
   // Teclado e toque mandam a entrada; quem assiste não manda nada.
   useEffect(() => {
@@ -61,29 +95,37 @@ export function Jogo({
   }, [matchId, Boolean(jogo)]);
 
   // O laço de desenho: lê o último quadro direto da loja da arena.
+  const calmoAgora = useRef(calmo);
+  calmoAgora.current = calmo;
   useEffect(() => {
     const c = tela.current;
+    const box = caixa.current;
     const ctx = c?.getContext('2d');
-    if (!c || !ctx) return;
+    if (!c || !box || !ctx) return;
     let quadro = 0;
     let medidas = medir(320, 280);
     let dpr = 1;
 
     const ajustar = () => {
-      const box = caixa.current;
-      if (!box) return;
-      const largura = box.clientWidth;
-      const alturaMax = Math.max(200, window.innerHeight - (toque ? 330 : 190));
-      medidas = medir(largura, alturaMax);
-      dpr = window.devicePixelRatio || 1;
-      c.width = Math.round(medidas.largura * dpr);
-      c.height = Math.round(medidas.altura * dpr);
+      medidas = medir(box.clientWidth, box.clientHeight);
+      const area = medidas.largura * medidas.altura;
+      dpr = Math.min(window.devicePixelRatio || 1, DPR_MAX, Math.sqrt(PIXELS_MAX / area));
+      const largura = Math.round(medidas.largura * dpr);
+      const altura = Math.round(medidas.altura * dpr);
+      if (c.width !== largura || c.height !== altura) {
+        c.width = largura;
+        c.height = altura;
+      }
       c.style.width = `${medidas.largura}px`;
       c.style.height = `${medidas.altura}px`;
+      // O CSS de quem fica por cima da arena (contagem, faixa) se mede pela casa.
+      box.style.setProperty('--casa', `${medidas.casa}px`);
+      box.dataset.casa = String(medidas.casa);
     };
     ajustar();
     const obs = new ResizeObserver(ajustar);
-    if (caixa.current) obs.observe(caixa.current);
+    obs.observe(box);
+    // Arrastar a janela para outro monitor muda a densidade sem mudar o tamanho da caixa.
     window.addEventListener('resize', ajustar);
 
     const pintar = (agora: number) => {
@@ -91,7 +133,7 @@ export function Jogo({
       if (atual) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const previsto = previsao.current?.onde(atual.view, atual.grade, agora) ?? null;
-        desenharArena(ctx, medidas, atual, quadroAnterior(), personagens, agora, eu, previsto);
+        desenharArena(ctx, medidas, atual, quadroAnterior(), personagens, agora, eu, previsto, { calmo: calmoAgora.current });
       }
       quadro = requestAnimationFrame(pintar);
     };
@@ -101,245 +143,202 @@ export function Jogo({
       obs.disconnect();
       window.removeEventListener('resize', ajustar);
     };
-  }, [personagens, toque, eu]);
+  }, [personagens, eu, Boolean(v)]);
 
-  if (!v) return <p className="fraco" style={{ textAlign: 'center', paddingTop: 40 }}>Carregando a arena…</p>;
+  // A página não rola durante a partida, e o CSS da casca (onde ficam os avisos) sabe o que há na base.
+  useEffect(() => {
+    const raiz = document.documentElement;
+    raiz.dataset.partida = base;
+    return () => { delete raiz.dataset.partida; };
+  }, [base]);
+
+  useTelaAcesa(!acabou);
+
+  // A conversa está à vista no painel lateral (tela larga) ou com a gaveta aberta.
+  const conversaAVista = formato === 'largo' || chatAberto;
+  useEffect(() => {
+    aoVerChat(conversaAVista);
+    return () => aoVerChat(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversaAVista]);
+  // Virou tela larga com a gaveta aberta: a conversa já está no painel.
+  useEffect(() => { if (formato === 'largo') setChatAberto(false); }, [formato]);
+
+  if (!v) return <Carregando texto="Carregando a arena…" />;
 
   const souHost = sala.hostId === eu;
-  const nomeDe = (id: string | null) => (id === eu ? 'Você' : sala.players.find((p) => p.id === id)?.nickname ?? 'Alguém');
-  const acabou = sala.status === 'FIM_DE_PARTIDA' || v.endReason !== null;
+  const nomeDe: NomeDe = (id) => (id === eu ? 'Você' : sala.players.find((p) => p.id === id)?.nickname ?? 'Alguém');
+  const euNaArena = jogo ? v.jogadores.find((j) => j.id === eu) : undefined;
+  const fechando = v.fase === 'JOGANDO' && v.passo >= v.fechaNoPasso;
+  const conversa = (altura?: number) => (
+    <Chat
+      mensagens={chat}
+      jogadores={sala.players}
+      eu={eu}
+      silenciado={euJogador?.silenciado ?? false}
+      aoEnviar={(text) => enviar('chat:send', { text })}
+      {...(altura === undefined ? {} : { altura })}
+    />
+  );
+  const acoes = (
+    <div className="p-acoes icones">
+      {formato === 'largo' && <BotaoSom />}
+      {formato !== 'largo' && (
+        <button type="button" className="icone p-chat" aria-label={naoLidas > 0 ? `Conversa, ${naoLidas} ${naoLidas === 1 ? 'nova' : 'novas'}` : 'Conversa'} onClick={() => setChatAberto(true)}>
+          <Icone nome="chat" />
+          {naoLidas > 0 && <span className="p-conta" aria-hidden>{naoLidas > 9 ? '9+' : naoLidas}</span>}
+        </button>
+      )}
+      <button type="button" className="icone" aria-label="Menu da partida" aria-haspopup="dialog" onClick={() => setMenuAberto(true)}>
+        <Icone nome="menu" />
+      </button>
+    </div>
+  );
 
   return (
-    <div className="pilha" style={{ gap: 10 }}>
-      <header className="linha" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-        <div className="linha" style={{ gap: 6 }}>
-          <span className="chip">{sala.code}</span>
-          <span className="chip">R{v.rodada}</span>
-          {v.fase === 'JOGANDO' && <Relogio v={v} />}
+    <div
+      className="partida"
+      data-formato={formato}
+      data-base={base}
+      data-lado={canhoto ? 'canhoto' : 'destro'}
+      data-fase={acabou ? 'FIM' : v.fase}
+      data-fechando={fechando ? '' : undefined}
+      // Toque longo não abre menu do navegador no meio da partida; o botão direito do mouse continua sendo de quem o usa.
+      onContextMenu={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === 'touch' && !(e.target instanceof HTMLInputElement)) e.preventDefault(); }}
+    >
+      <header className="p-topo">
+        <div className="p-rodada">
+          <strong>Rodada {v.rodada}</strong>
+          <span>até {vitorias(v.options.vitorias)}</span>
         </div>
-        <div className="linha">
-          <button className="fantasma mesa-chat-botao" onClick={() => { setChatAberto(true); aoLerChat(); }} style={{ padding: '0 12px' }}>
-            Chat{naoLidas > 0 ? ` (${naoLidas})` : ''}
-          </button>
-          <button className="fantasma" onClick={aoAbrirRegras} style={{ padding: '0 10px' }} aria-label="Regras">?</button>
-          <button className="fantasma" onClick={aoSair} style={{ padding: '0 12px' }}>Sair</button>
-        </div>
+        <Relogio v={v} />
+        {acoes}
       </header>
 
-      <Placar v={v} sala={sala} eu={eu} />
+      <Placar v={v} sala={sala} eu={eu} formato={formato} />
 
-      <div className="mesa-layout">
-        <div className="pilha" style={{ gap: 10 }}>
-          <div ref={caixa} className="arena-caixa">
-            <canvas ref={tela} className="arena" aria-label="Arena" />
-            <Faixa v={v} nomeDe={nomeDe} />
-            {v.fase === 'JOGANDO' && <Abates abates={v.abates.slice(-3)} nomeDe={nomeDe} />}
-          </div>
+      <div ref={caixa} className="p-arena">
+        <canvas ref={tela} className="arena" role="img" aria-label="A arena" />
+        <Contagem v={v} />
+        <FimDaRodada v={v} sala={sala} eu={eu} nomeDe={nomeDe} grande={formato === 'largo'} />
+      </div>
 
-          {jogo && toque && !acabou && (
-            <Controles
-              aoDirecionar={(d) => controle.current?.toque(d)}
-              aoBomba={() => controle.current?.bomba()}
-            />
-          )}
-          {!jogo && !acabou && <p className="fraco" style={{ textAlign: 'center' }}>Você está assistindo. Joga na próxima partida.</p>}
-          {jogo && !toque && !acabou && (
-            <p className="fraco" style={{ textAlign: 'center' }}>Setas ou WASD para andar · Espaço para bomba (e para levantar/arremessar com a luva)</p>
-          )}
+      <div className="p-meu">
+        {euNaArena && !acabou && <MeuEstado j={euNaArena} v={v} />}
+        <Registro v={v} sala={sala} nomeDe={nomeDe} />
+      </div>
 
-          {acabou && (
-            <FimDePartida v={v} sala={sala} souHost={souHost} nomeDe={nomeDe} enviar={enviar} />
-          )}
-          {souHost && !acabou && (
-            <button className="fantasma" onClick={() => enviar('host:endMatch')}>Encerrar partida</button>
-          )}
-        </div>
+      <div className="p-base">
+        {base === 'toque' && (
+          <Controles
+            aoDirecionar={(d) => controle.current?.toque(d)}
+            aoBomba={() => controle.current?.bomba()}
+            canhoto={canhoto}
+            validas={euNaArena && !euNaArena.vivo && euNaArena.fantasma ? direcoesDoFantasma(euNaArena.fantasma.anel) : null}
+            rotuloDaBomba={euNaArena && !euNaArena.vivo ? 'Arremessar bomba para dentro' : 'Soltar bomba'}
+            semBomba={euNaArena?.maldicao?.tipo === 'SEM_BOMBA'}
+          />
+        )}
+        {base === 'teclado' && <DicaDeTeclado fantasma={euNaArena ? !euNaArena.vivo : false} />}
+        {base === 'assistindo' && (
+          <p className="p-assistindo">
+            <Icone nome="olho" tamanho={22} />
+            <span><strong>Você está assistindo.</strong> Entra na próxima partida.</span>
+          </p>
+        )}
+      </div>
 
-        <aside className="mesa-lateral cartao pilha">
+      {formato === 'largo' && (
+        <aside className="p-lado" aria-label="Conversa">
           <span className="rotulo">conversa</span>
-          <Chat mensagens={chat} jogadores={sala.players} eu={eu} silenciado={euJogador?.silenciado ?? false} aoEnviar={(text) => enviar('chat:send', { text })} altura={320} />
+          {conversa()}
         </aside>
-      </div>
+      )}
 
-      {chatAberto && (
-        <div className="gaveta-fundo" onClick={() => { setChatAberto(false); aoLerChat(); }}>
-          <div className="gaveta pilha" onClick={(e) => e.stopPropagation()}>
-            <div className="linha" style={{ justifyContent: 'space-between' }}>
-              <span className="rotulo">conversa</span>
-              <button className="fantasma" onClick={() => { setChatAberto(false); aoLerChat(); }} aria-label="Fechar">✕</button>
-            </div>
-            <Chat mensagens={chat} jogadores={sala.players} eu={eu} silenciado={euJogador?.silenciado ?? false} aoEnviar={(text) => enviar('chat:send', { text })} />
-          </div>
-        </div>
+      {acabou && (
+        <FimDePartida
+          v={v}
+          sala={sala}
+          eu={eu}
+          souHost={souHost}
+          nomeDe={nomeDe}
+          enviar={enviar}
+          registroAberto={formato === 'largo'}
+          acoes={acoes}
+        />
+      )}
+
+      {chatAberto && formato !== 'largo' && (
+        <Gaveta rotulo="Conversa" aoFechar={() => setChatAberto(false)} className="p-gaveta-chat">
+          {(fechar) => (
+            <>
+              <div className="gaveta-topo">
+                <h2>Conversa</h2>
+                <button type="button" className="icone" aria-label="Fechar" onClick={fechar}><Icone nome="fechar" /></button>
+              </div>
+              {conversa(formato === 'deitado' ? 120 : 280)}
+            </>
+          )}
+        </Gaveta>
+      )}
+
+      {menuAberto && (
+        <Menu
+          codigo={sala.code}
+          souHost={souHost}
+          acabou={acabou}
+          toque={base === 'toque'}
+          canhoto={canhoto}
+          telaCheia={telaCheia}
+          aoMudarLado={setCanhoto}
+          aoAbrirConversa={formato === 'largo' ? undefined : () => setChatAberto(true)}
+          aoAbrirRegras={aoAbrirRegras}
+          aoSair={aoSair}
+          aoEncerrar={() => enviar('host:endMatch')}
+          aoFechar={() => setMenuAberto(false)}
+        />
       )}
     </div>
   );
 }
 
+/**
+ * O relógio conta até a arena começar a fechar — é o prazo que importa para
+ * quem joga. Nos últimos segundos ele avisa; fechando, vira o próprio aviso.
+ */
 function Relogio({ v }: { v: MatchView }) {
-  const s = segundosRestantes(v);
-  const fechando = v.passo >= v.fechaNoPasso;
+  const jogando = v.fase === 'JOGANDO';
+  // Na contagem mostra o tempo cheio da rodada; depois dela, o que falta.
+  const desde = jogando ? v.passo : v.faseAtePasso;
+  const s = Math.max(0, Math.ceil(((v.fechaNoPasso - desde) * TICK_MS) / 1000));
+  const fechando = jogando && v.passo >= v.fechaNoPasso;
+  const estado = fechando ? 'fechando' : jogando && s <= ALERTA_S ? 'alerta' : v.fase === 'FIM_DA_RODADA' ? 'parado' : 'normal';
+  const texto = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   return (
-    <span className="chip" style={{ color: fechando ? 'var(--vidas)' : undefined }}>
-      {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}
-    </span>
-  );
-}
-
-function Placar({ v, sala, eu }: { v: MatchView; sala: RoomView; eu: string }) {
-  return (
-    <div className="placar">
-      {v.playerOrder.map((id) => {
-        const p = sala.players.find((x) => x.id === id);
-        const j = v.jogadores.find((x) => x.id === id);
-        if (!p) return null;
-        return (
-          <div key={id} className={`placar-item ${id === eu ? 'placar-item--eu' : ''}`}>
-            <Retrato personagem={p.personagem} tamanho={28} apagado={!j?.vivo} />
-            <div className="pilha" style={{ gap: 0, minWidth: 0 }}>
-              <span className="placar-nome">{id === eu ? 'Você' : p.nickname}</span>
-              {j?.vivo && <Poderes j={j} />}
-              {j && !j.vivo && j.fantasma && v.fase === 'JOGANDO' && <span className="placar-poderes">👻 na borda</span>}
-            </div>
-            <strong>{v.placar[id] ?? 0}</strong>
-          </div>
-        );
-      })}
+    <div className="p-relogio" data-estado={estado} role="timer" aria-label={fechando ? 'A arena está fechando' : `${texto} até a arena fechar`}>
+      <Icone nome={fechando ? 'alerta' : 'relogio'} tamanho={18} />
+      <span className="num">{fechando ? 'Fechando!' : v.fase === 'FIM_DA_RODADA' ? '–:––' : texto}</span>
     </div>
   );
 }
 
-/** O que o jogador tem: só o que passou do começo, para caber. */
-function Poderes({ j }: { j: MatchView['jogadores'][number] }) {
-  const partes: string[] = [];
-  if (j.alcance > ALCANCE_INICIAL) partes.push(`🔥${j.alcance}`);
-  if (j.bombas > 1) partes.push(`💣${j.bombas}`);
-  if (j.velocidade > 0) partes.push(`⏩${j.velocidade}`);
-  if (j.chute) partes.push('🥾');
-  if (j.luva) partes.push('🧤');
-  if (j.maldicao) partes.push('💀');
-  if (partes.length === 0) return null;
-  return <span className="placar-poderes">{partes.join(' ')}</span>;
-}
-
-/** Uma linha do registro: quem pegou quem. */
-export function frase(a: Abate, nomeDe: (id: string | null) => string): string {
-  if (a.causa === 'FECHAMENTO') return `A arena esmagou ${nomeDe(a.vitima)}`;
-  if (a.autor === a.vitima) return `${nomeDe(a.vitima)} caiu na própria bomba`;
-  const ajuda = a.ajudantes.length > 0 ? ` (com ${a.ajudantes.map(nomeDe).join(', ')})` : '';
-  if (a.voltou) return `${nomeDe(a.autor)} pegou ${nomeDe(a.vitima)} da borda e voltou${ajuda}`;
-  return `${nomeDe(a.autor)} pegou ${nomeDe(a.vitima)}${ajuda}`;
-}
-
-/** As últimas eliminações da rodada, num canto da arena. */
-function Abates({ abates, nomeDe }: { abates: Abate[]; nomeDe: (id: string | null) => string }) {
-  if (abates.length === 0) return null;
+/** Para quem joga no teclado: as teclas desenhadas, no lugar onde no celular ficam os controles. */
+function DicaDeTeclado({ fantasma }: { fantasma: boolean }) {
   return (
-    <ul className="abates">
-      {abates.map((a) => <li key={`${a.passo}-${a.vitima}`}>💥 {frase(a, nomeDe)}</li>)}
-    </ul>
-  );
-}
-
-/** A faixa por cima da arena: contagem, fim da rodada. */
-function Faixa({ v, nomeDe }: { v: MatchView; nomeDe: (id: string | null) => string }) {
-  if (v.endReason !== null) return null;
-  if (v.fase === 'CONTAGEM') {
-    const s = segundosRestantes(v);
-    return <div className="faixa">{s > 0 ? s : 'Vai!'}</div>;
-  }
-  if (v.fase === 'FIM_DA_RODADA') {
-    return (
-      <div className="faixa faixa--fim">
-        <div className="pilha" style={{ gap: 6, alignItems: 'center' }}>
-          <span>{v.vencedorDaRodada ? `${nomeDe(v.vencedorDaRodada)} venceu a rodada!` : 'Empate!'}</span>
-          {v.abates.filter((a) => a.rodada === v.rodada).map((a) => (
-            <span key={`${a.passo}-${a.vitima}`} className="faixa-linha">{frase(a, nomeDe)}</span>
-          ))}
-        </div>
-      </div>
-    );
-  }
-  return null;
-}
-
-function FimDePartida({ v, sala, souHost, nomeDe, enviar }: {
-  v: MatchView; sala: RoomView; souHost: boolean; nomeDe: (id: string | null) => string; enviar: Enviar;
-}) {
-  const campeao = sala.players.find((p) => p.id === v.campeao);
-  return (
-    <section className="cartao pilha" style={{ gap: 12, textAlign: 'center' }}>
-      {campeao ? (
-        <div className="pilha" style={{ alignItems: 'center', gap: 6 }}>
-          <Retrato personagem={campeao.personagem} tamanho={72} />
-          <strong style={{ fontSize: 22 }}>{nomeDe(campeao.id)} venceu a partida!</strong>
-          <span className="fraco">{NOME_DO_PERSONAGEM[campeao.personagem]} · {v.placar[campeao.id] ?? 0} {(v.placar[campeao.id] ?? 0) === 1 ? "rodada" : "rodadas"}</span>
-        </div>
-      ) : (
-        <strong style={{ fontSize: 20 }}>Partida encerrada sem vencedor.</strong>
-      )}
-      <Kda v={v} sala={sala} nomeDe={nomeDe} />
-      <Registro v={v} nomeDe={nomeDe} />
-      {souHost ? (
-        <div className="linha" style={{ justifyContent: 'center' }}>
-          <button onClick={() => enviar('host:rematch')}>Revanche</button>
-          <button className="fantasma" onClick={() => enviar('host:toLobby')}>Voltar à sala</button>
-        </div>
-      ) : (
-        <span className="fraco">Esperando o anfitrião decidir: revanche ou voltar à sala.</span>
-      )}
-    </section>
-  );
-}
-
-/** Abates, mortes e assistências de cada um na partida. */
-function Kda({ v, sala, nomeDe }: { v: MatchView; sala: RoomView; nomeDe: (id: string | null) => string }) {
-  const linhas = v.playerOrder.map((id) => {
-    const k = v.abates.filter((a) => a.autor === id && a.vitima !== id).length;
-    const d = v.abates.filter((a) => a.vitima === id).length;
-    const as = v.abates.filter((a) => a.ajudantes.includes(id)).length;
-    return { id, k, d, as, vitorias: v.placar[id] ?? 0 };
-  }).sort((a, b) => b.vitorias - a.vitorias || b.k - a.k || a.d - b.d);
-  return (
-    <table className="kda">
-      <thead>
-        <tr><th style={{ textAlign: 'left' }}>Jogador</th><th title="Rodadas vencidas">🏆</th><th title="Abates">A</th><th title="Mortes">M</th><th title="Assistências">As</th></tr>
-      </thead>
-      <tbody>
-        {linhas.map((l) => {
-          const p = sala.players.find((x) => x.id === l.id);
-          return (
-            <tr key={l.id}>
-              <td style={{ textAlign: 'left' }}>
-                <span className="linha" style={{ gap: 6 }}>
-                  {p && <Retrato personagem={p.personagem} tamanho={22} />}
-                  {nomeDe(l.id)}
-                </span>
-              </td>
-              <td>{l.vitorias}</td><td>{l.k}</td><td>{l.d}</td><td>{l.as}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
-}
-
-/** Quem pegou quem, rodada a rodada. */
-function Registro({ v, nomeDe }: { v: MatchView; nomeDe: (id: string | null) => string }) {
-  const rodadas = [...new Set(v.abates.map((a) => a.rodada))].sort((a, b) => a - b);
-  if (rodadas.length === 0) return null;
-  return (
-    <details className="registro">
-      <summary>Quem pegou quem</summary>
-      {rodadas.map((r) => (
-        <div key={r} className="pilha" style={{ gap: 2, textAlign: 'left' }}>
-          <span className="rotulo">rodada {r}</span>
-          {v.abates.filter((a) => a.rodada === r).map((a) => (
-            <span key={`${a.passo}-${a.vitima}`} style={{ fontSize: 14 }}>{frase(a, nomeDe)}</span>
-          ))}
-        </div>
-      ))}
-    </details>
+    <div className="p-teclas" role="note" aria-label="Teclas: setas ou WASD para andar, espaço para a bomba">
+      <span className="p-teclas-grupo" aria-hidden>
+        <span className="setas">
+          <span className="tecla">↑</span>
+          <span className="tecla">←</span>
+          <span className="tecla">↓</span>
+          <span className="tecla">→</span>
+        </span>
+        <span className="p-teclas-legenda">{fantasma ? 'andar pela borda' : <>andar <small>ou WASD</small></>}</span>
+      </span>
+      <span className="p-teclas-grupo" aria-hidden>
+        <span className="tecla tecla--larga">espaço</span>
+        <span className="p-teclas-legenda">{fantasma ? 'arremessar para dentro' : <>bomba <small>e luva</small></>}</span>
+      </span>
+    </div>
   );
 }

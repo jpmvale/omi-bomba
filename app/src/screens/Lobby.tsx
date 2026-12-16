@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   BOT_DIFFICULTIES,
   LIMITS,
+  NOME_DO_PERSONAGEM,
   type BotDifficulty,
   type ChatMessage,
   type Personagem,
@@ -9,17 +10,30 @@ import {
   type RoomView,
 } from '@omi-bomba/protocol';
 import { FECHAMENTO_OPCOES, VITORIAS_OPCOES } from '@omi-bomba/rules';
+import { Avatar } from '../components/Avatar';
+import { BotaoSom } from '../components/BotaoSom';
 import { Chat } from '../components/Chat';
+import { corDoNome, corDoPersonagem } from '../components/cores';
 import { EscolhaDePersonagem } from '../components/EscolhaDePersonagem';
+import { Gaveta } from '../components/Gaveta';
+import { Icone } from '../components/Icone';
+import { Marca } from '../components/Marca';
 import { Retrato } from '../components/Retrato';
+import { Segmentado } from '../components/Segmentado';
+import { useMidia } from '../components/useMidia';
 import { linkDoConvite } from '../net/sessao';
 import { avisar } from '../state/loja';
+import { CodigoEmTeclas } from './Home';
 
 const NOME_DIFICULDADE: Record<BotDifficulty, string> = { FACIL: 'fácil', MEDIO: 'médio', DIFICIL: 'difícil' };
 
 type Enviar = (tipo: string, payload?: unknown) => void;
 
-/** A sala de espera: convite, quem está na arena, a regra da partida e o pronto. */
+/**
+ * A sala de espera: o convite, os cinco lugares da arena, a regra da partida
+ * e o pronto. A ação da vez (pronto, começar) mora numa barra fixa embaixo —
+ * no celular ela está sempre debaixo do polegar, por mais que a tela role.
+ */
 export function Lobby({
   sala, eu, chat, enviar, aoSair, aoAbrirRegras,
 }: {
@@ -39,10 +53,25 @@ export function Lobby({
   const podeComecar = sentados.length >= LIMITS.minPlayers && faltaPronto.length === 0 && sentados.some((p) => !p.bot);
   const [dificuldade, setDificuldade] = useState<BotDifficulty>('MEDIO');
   const [trocando, setTrocando] = useState(false);
+  const [menuDe, setMenuDe] = useState<string | null>(null);
+  // Em tela larga os lugares viram pedestais e o retrato cresce (a mesma
+  // medida de `.assentos` em `telas.css`: mudou lá, mude aqui).
+  const pedestais = useMidia('(min-width: 720px)');
+  const retrato = pedestais ? 84 : 52;
 
   const tomados = new Set<Personagem>(sentados.filter((p) => p.id !== eu).map((p) => p.personagem));
+  const vagos = Math.max(0, LIMITS.maxPlayers - sentados.length);
+  const naArena = Boolean(euJogador && !euJogador.isSpectator);
 
   const link = linkDoConvite(sala.code);
+  const copiar = async (texto: string, feito: string) => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      avisar(feito);
+    } catch {
+      avisar(texto);
+    }
+  };
   const compartilhar = async () => {
     const texto = `Bora jogar OmiBomba? Entra na sala ${sala.code}:`;
     try {
@@ -51,194 +80,363 @@ export function Lobby({
         return;
       }
     } catch { /* cancelou: tenta copiar */ }
-    try {
-      await navigator.clipboard.writeText(link);
-      avisar('Link copiado');
-    } catch {
-      avisar(link);
-    }
+    await copiar(link, 'Link copiado');
   };
 
   const host = porId.get(sala.hostId ?? '');
+  const alvoDoMenu = menuDe ? porId.get(menuDe) : undefined;
+
+  // A barra de ação é fixa: a tela precisa saber a altura dela para o
+  // conteúdo não acabar escondido atrás, e os avisos para subirem acima dela.
+  const barra = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = barra.current;
+    if (!el) return;
+    const raiz = document.documentElement;
+    const medir = () => raiz.style.setProperty('--barra-fixa', `${Math.round(el.getBoundingClientRect().height)}px`);
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    return () => { obs.disconnect(); raiz.style.removeProperty('--barra-fixa'); };
+  }, []);
+
+  // Menu aberto para alguém que saiu da sala: fecha sozinho.
+  useEffect(() => { if (menuDe && !alvoDoMenu) setMenuDe(null); }, [menuDe, alvoDoMenu]);
+
+  const motivo = !souHost
+    ? (host ? `Quem começa a partida é ${host.nickname}.` : null)
+    : podeComecar
+      ? 'Todo mundo pronto!'
+      : sentados.length < LIMITS.minPlayers
+        ? 'Precisa de pelo menos 2 na arena. Chame um bot!'
+        : faltaPronto.length > 0
+          ? `Esperando: ${faltaPronto.map((p) => p.nickname).join(', ')}`
+          : 'Precisa de pelo menos uma pessoa na arena.';
 
   return (
-    <div className="pilha" style={{ gap: 16 }}>
-      <header className="linha" style={{ justifyContent: 'space-between', paddingTop: 8 }}>
-        <div className="pilha" style={{ gap: 2 }}>
-          <span className="rotulo">sala</span>
-          <strong style={{ fontSize: 28, letterSpacing: '0.18em', fontWeight: 600 }}>{sala.code}</strong>
-        </div>
-        <div className="linha">
-          <button className="fantasma" onClick={aoAbrirRegras} style={{ padding: '0 12px' }}>Regras</button>
-          <button className="fantasma" onClick={aoSair} style={{ padding: '0 12px' }}>Sair</button>
+    <div className="sala tela">
+      <header className="sala-topo">
+        <span className="sala-marca"><Marca /></span>
+        <div className="icones">
+          <BotaoSom />
+          <button type="button" aria-label="Regras" title="Como se joga" onClick={aoAbrirRegras}><Icone nome="ajuda" /></button>
+          <button type="button" aria-label="Sair" title="Sair da sala" onClick={aoSair}><Icone nome="sair" /></button>
         </div>
       </header>
 
-      <button onClick={() => void compartilhar()} style={{ height: 48 }}>Convidar pelo link</button>
-
-      <section className="cartao pilha" style={{ gap: 10 }}>
-        <span className="rotulo">na arena · {sentados.length}/{LIMITS.maxPlayers}</span>
-        {sentados.map((p) => (
-          <div key={p.id} className="linha" style={{ gap: 10, minHeight: 48 }}>
-            <Retrato personagem={p.personagem} tamanho={40} />
-            <div className="pilha" style={{ gap: 0, flex: 1, minWidth: 0 }}>
-              <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {p.nickname}{p.id === eu && ' (você)'}
-              </span>
-              <span className="fraco" style={{ fontSize: 12 }}>
-                {p.bot ? `bot ${NOME_DIFICULDADE[p.bot.difficulty]}` : p.id === sala.hostId ? 'anfitrião' : p.connection === 'DESCONECTADO' ? 'caiu' : ''}
-                {p.silenciado && ' · silenciado'}
-              </span>
+      <div className="sala-corpo">
+        <div className="sala-principal">
+          <section className="convite" aria-label="Convite">
+            <div className="convite-codigo">
+              <span className="rotulo">sala</span>
+              <button
+                type="button"
+                className="convite-teclas"
+                aria-label={`Copiar o código da sala ${sala.code}`}
+                title="Copiar o código"
+                onClick={() => void copiar(sala.code, 'Código copiado')}
+              >
+                <CodigoEmTeclas codigo={sala.code} />
+                <Icone nome="copiar" tamanho={18} />
+              </button>
             </div>
-            <span className="chip" style={{ color: p.pronto ? 'var(--nota-alta)' : 'var(--texto-apagado)' }}>
-              {p.pronto ? 'pronto' : 'esperando'}
-            </span>
-            {souHost && p.id !== eu && (
-              p.bot ? (
-                <button className="fantasma" aria-label={`Tirar ${p.nickname}`} onClick={() => enviar('host:removeBot', { playerId: p.id })} style={{ padding: '0 8px', minHeight: 34 }}>✕</button>
-              ) : (
-                <MenuDoHost jogador={p} enviar={enviar} />
-              )
+            <div className="convite-acoes">
+              <p className="fraco">Mande o link e a pessoa cai direto aqui.</p>
+              <button type="button" className="frio" onClick={() => void compartilhar()}>
+                <Icone nome="compartilhar" />
+                Convidar pelo link
+              </button>
+            </div>
+          </section>
+
+          <section className="pilha" aria-label="Na arena">
+            <div className="secao-titulo">
+              <h2 className="rotulo">na arena · <span className="num">{sentados.length}/{LIMITS.maxPlayers}</span></h2>
+              {souHost && vagos > 0 && (
+                <div className="bots-nivel">
+                  <span className="bots-nivel-rotulo" aria-hidden><Icone nome="robo" tamanho={18} /><span>Bots</span></span>
+                  <Segmentado
+                    rotulo="Dificuldade dos bots"
+                    className="segmentado--compacto"
+                    valor={dificuldade}
+                    aoMudar={setDificuldade}
+                    opcoes={BOT_DIFFICULTIES.map((d) => ({ valor: d, texto: NOME_DIFICULDADE[d] }))}
+                  />
+                </div>
+              )}
+            </div>
+
+            <ul className="assentos">
+              {sentados.map((p) => (
+                <Assento
+                  key={p.id}
+                  jogador={p}
+                  souEu={p.id === eu}
+                  anfitriao={p.id === sala.hostId}
+                  retrato={retrato}
+                  aoTrocar={() => setTrocando(true)}
+                  acao={souHost && p.id !== eu ? (
+                    p.bot ? (
+                      <button type="button" className="icone" aria-label={`Tirar ${p.nickname}`} title="Tirar o bot" onClick={() => enviar('host:removeBot', { playerId: p.id })}>
+                        <Icone nome="fechar" tamanho={18} />
+                      </button>
+                    ) : (
+                      <button type="button" className="icone" aria-label={`Opções para ${p.nickname}`} aria-haspopup="dialog" onClick={() => setMenuDe(p.id)}>
+                        <Icone nome="reticencias" />
+                      </button>
+                    )
+                  ) : null}
+                />
+              ))}
+              {Array.from({ length: vagos }, (_, i) => (
+                <li key={`vago-${i}`} className="assento assento--vago">
+                  <span className="assento-buraco" aria-hidden><Icone nome="mais" tamanho={18} /></span>
+                  <div className="assento-texto">
+                    <span className="assento-nome">Lugar vago</span>
+                    <span className="assento-papel">{souHost ? 'Mande o link ou chame um bot' : 'Mande o link para alguém'}</span>
+                  </div>
+                  {souHost ? (
+                    <button
+                      type="button"
+                      className="fantasma assento-acao"
+                      aria-label={`Chamar bot ${NOME_DIFICULDADE[dificuldade]}`}
+                      onClick={() => enviar('host:addBot', { difficulty: dificuldade })}
+                    >
+                      <Icone nome="robo" tamanho={18} />
+                      <span>+ Bot</span>
+                    </button>
+                  ) : (
+                    <button type="button" className="fantasma assento-acao" aria-label="Convidar alguém para este lugar" onClick={() => void compartilhar()}>
+                      <Icone nome="compartilhar" tamanho={18} />
+                      <span>Convidar</span>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+
+            {assistindo.length > 0 && (
+              <p className="assistindo">
+                <Icone nome="olho" tamanho={18} />
+                <span>Assistindo: {assistindo.map((p) => p.nickname).join(', ')}</span>
+              </p>
+            )}
+          </section>
+
+          <section className="cartao regras-da-partida" aria-label="Regras da partida">
+            <div className="regras-da-partida-titulo">
+              <h2 className="rotulo">regras da partida</h2>
+              {!souHost && host && <span className="fraco corta">quem escolhe é {host.nickname}</span>}
+            </div>
+            <div className="opcao">
+              <span className="opcao-icone" aria-hidden><Icone nome="trofeu" tamanho={22} /></span>
+              <div className="opcao-texto">
+                <span className="opcao-nome">Vence quem levar</span>
+                <span className="fraco">{sala.options.vitorias === 1 ? 'Uma rodada só.' : `Primeiro a vencer ${sala.options.vitorias} rodadas.`}</span>
+              </div>
+              <Segmentado
+                rotulo="Rodadas para vencer a partida"
+                valor={sala.options.vitorias}
+                travado={!souHost}
+                aoMudar={(v) => enviar('host:setOptions', { options: { vitorias: v } })}
+                opcoes={VITORIAS_OPCOES.map((v) => ({ valor: v, texto: String(v) }))}
+              />
+            </div>
+            <div className="opcao">
+              <span className="opcao-icone" aria-hidden><Icone nome="relogio" tamanho={22} /></span>
+              <div className="opcao-texto">
+                <span className="opcao-nome">Arena fecha após</span>
+                <span className="fraco">Depois disso caem blocos do céu, do canto para o centro. Quem estiver embaixo é esmagado.</span>
+              </div>
+              <Segmentado
+                rotulo="Minutos até a arena fechar"
+                valor={sala.options.fechamento}
+                travado={!souHost}
+                aoMudar={(min) => enviar('host:setOptions', { options: { fechamento: min } })}
+                opcoes={FECHAMENTO_OPCOES.map((min) => ({ valor: min, texto: `${min} min` }))}
+              />
+            </div>
+          </section>
+        </div>
+
+        <section className="sala-conversa cartao" aria-label="Conversa">
+          <h2 className="rotulo">conversa</h2>
+          <Chat
+            mensagens={chat}
+            jogadores={sala.players}
+            eu={eu}
+            silenciado={euJogador?.silenciado ?? false}
+            aoEnviar={(text) => enviar('chat:send', { text })}
+            altura={220}
+          />
+        </section>
+      </div>
+
+      <div ref={barra} className="barra-acao">
+        <div className="barra-acao-dentro">
+          {motivo && (
+            <p className={`barra-motivo ${souHost && podeComecar ? 'barra-motivo--ok' : ''}`} role="status">{motivo}</p>
+          )}
+          <div className="barra-botoes">
+            {naArena && euJogador ? (
+              <>
+                <button
+                  type="button"
+                  className="fantasma barra-assistir"
+                  title="Sair da arena e só assistir"
+                  onClick={() => enviar('player:setSpectator', { spectator: true })}
+                >
+                  <Icone nome="olho" />
+                  <span>Assistir</span>
+                </button>
+                <button
+                  type="button"
+                  // Pronto dado vira secundário: a ação que sobra para o anfitrião
+                  // é começar, e para os outros é esperar. O som é o `pronto`
+                  // que toca quando o servidor confirma, não o clique.
+                  className={`grande ${euJogador.pronto ? 'fantasma barra-menor' : 'cresce'}`}
+                  data-som="nenhum"
+                  onClick={() => enviar('player:setPronto', { pronto: !euJogador.pronto })}
+                >
+                  {euJogador.pronto ? 'Não estou pronto' : 'Estou pronto'}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="grande cresce frio"
+                disabled={sentados.length >= LIMITS.maxPlayers}
+                onClick={() => enviar('player:setSpectator', { spectator: false })}
+              >
+                Entrar na arena
+              </button>
+            )}
+            {souHost && (
+              <button
+                type="button"
+                className={`grande ${naArena && !euJogador?.pronto ? 'barra-menor' : 'cresce'}`}
+                disabled={!podeComecar}
+                onClick={() => enviar('host:startMatch')}
+              >
+                Começar partida
+              </button>
             )}
           </div>
-        ))}
-        {sentados.length < LIMITS.maxPlayers && (
-          <p className="fraco">Lugar vago. Mande o link ou chame um bot.</p>
-        )}
-        {souHost && sentados.length < LIMITS.maxPlayers && (
-          <div className="linha">
-            <div className="segmentado" style={{ flex: 1 }}>
-              {BOT_DIFFICULTIES.map((d) => (
-                <button key={d} aria-pressed={dificuldade === d} onClick={() => setDificuldade(d)}>{NOME_DIFICULDADE[d]}</button>
-              ))}
+        </div>
+      </div>
+
+      {trocando && euJogador && naArena && (
+        <Gaveta rotulo="Trocar de personagem" aoFechar={() => setTrocando(false)} className="gaveta--estreita">
+          {(fechar) => (
+            <div className="pilha trocar" style={{ '--cor': corDoPersonagem(euJogador.personagem) } as CSSProperties}>
+              <div className="gaveta-topo">
+                <h2>Seu personagem</h2>
+                <button type="button" className="icone" aria-label="Fechar" onClick={fechar}><Icone nome="fechar" /></button>
+              </div>
+              <div className="palco palco--pequeno">
+                <div key={euJogador.personagem} className="palco-boneco">
+                  <Retrato personagem={euJogador.personagem} tamanho={112} animado />
+                </div>
+                <span className="palco-nome" style={{ color: corDoNome(euJogador.personagem) }}>{NOME_DO_PERSONAGEM[euJogador.personagem]}</span>
+              </div>
+              <EscolhaDePersonagem
+                atual={euJogador.personagem}
+                tomados={tomados}
+                aoEscolher={(personagem) => enviar('player:setProfile', { nickname: euJogador.nickname, personagem })}
+              />
+              <button type="button" className="bloco" onClick={fechar}>Fechar</button>
             </div>
-            <button className="fantasma" onClick={() => enviar('host:addBot', { difficulty: dificuldade })}>+ Bot</button>
-          </div>
-        )}
-        {assistindo.length > 0 && (
-          <p className="fraco">Assistindo: {assistindo.map((p) => p.nickname).join(', ')}</p>
-        )}
-      </section>
-
-      {euJogador && !euJogador.isSpectator && (
-        <section className="cartao pilha" style={{ gap: 10 }}>
-          <div className="linha" style={{ justifyContent: 'space-between' }}>
-            <span className="rotulo">seu personagem</span>
-            <button className="fantasma" onClick={() => setTrocando((v) => !v)} style={{ minHeight: 34, padding: '0 10px' }}>
-              {trocando ? 'Fechar' : 'Trocar'}
-            </button>
-          </div>
-          {trocando && (
-            <EscolhaDePersonagem
-              atual={euJogador.personagem}
-              tomados={tomados}
-              aoEscolher={(personagem) => enviar('player:setProfile', { nickname: euJogador.nickname, personagem })}
-            />
           )}
-        </section>
+        </Gaveta>
       )}
 
-      <section className="cartao pilha" style={{ gap: 12 }}>
-        <span className="rotulo">regras da partida{!souHost && host ? ` · quem escolhe é ${host.nickname}` : ''}</span>
-        <div className="linha" style={{ justifyContent: 'space-between' }}>
-          <span>Vence quem levar</span>
-          <div className="segmentado">
-            {VITORIAS_OPCOES.map((v) => (
+      {alvoDoMenu && (
+        <Gaveta rotulo={`Opções para ${alvoDoMenu.nickname}`} aoFechar={() => setMenuDe(null)} className="gaveta--estreita">
+          {(fechar) => (
+            <div className="pilha">
+              <div className="gaveta-topo">
+                <div className="linha cresce" style={{ gap: 12 }}>
+                  <Avatar personagem={alvoDoMenu.personagem} tamanho={44} />
+                  <div className="pilha cresce" style={{ gap: 0 }}>
+                    <strong className="corta">{alvoDoMenu.nickname}</strong>
+                    <span className="fraco">{alvoDoMenu.silenciado ? 'silenciado no chat' : NOME_DO_PERSONAGEM[alvoDoMenu.personagem]}</span>
+                  </div>
+                </div>
+                <button type="button" className="icone" aria-label="Fechar" onClick={fechar}><Icone nome="fechar" /></button>
+              </div>
               <button
-                key={v}
-                aria-pressed={sala.options.vitorias === v}
-                disabled={!souHost}
-                onClick={() => enviar('host:setOptions', { options: { vitorias: v } })}
-                style={{ minWidth: 40 }}
+                type="button"
+                className="fantasma bloco menu-item"
+                onClick={() => { fechar(); enviar('host:silenciar', { playerId: alvoDoMenu.id, silenciado: !alvoDoMenu.silenciado }); }}
               >
-                {v}
+                <Icone nome={alvoDoMenu.silenciado ? 'chat' : 'silenciar'} />
+                {alvoDoMenu.silenciado ? 'Liberar chat' : 'Silenciar'}
               </button>
-            ))}
-          </div>
-        </div>
-        <span className="fraco">{sala.options.vitorias === 1 ? 'Uma rodada só.' : `Primeiro a vencer ${sala.options.vitorias} rodadas.`}</span>
-        <div className="linha" style={{ justifyContent: 'space-between' }}>
-          <span>Arena fecha após</span>
-          <div className="segmentado">
-            {FECHAMENTO_OPCOES.map((min) => (
               <button
-                key={min}
-                aria-pressed={sala.options.fechamento === min}
-                disabled={!souHost}
-                onClick={() => enviar('host:setOptions', { options: { fechamento: min } })}
-                style={{ minWidth: 52 }}
+                type="button"
+                className="perigo bloco menu-item"
+                onClick={() => { fechar(); enviar('host:kick', { playerId: alvoDoMenu.id }); }}
               >
-                {min} min
+                <Icone nome="expulsar" />
+                Expulsar
               </button>
-            ))}
-          </div>
-        </div>
-        <span className="fraco">Depois disso caem blocos do céu, do canto para o centro. Quem estiver embaixo é esmagado.</span>
-      </section>
-
-      {euJogador && !euJogador.isSpectator ? (
-        <div className="linha">
-          <button
-            className={euJogador.pronto ? 'fantasma' : undefined}
-            style={{ flex: 1, height: 48 }}
-            onClick={() => enviar('player:setPronto', { pronto: !euJogador.pronto })}
-          >
-            {euJogador.pronto ? 'Não estou pronto' : 'Estou pronto'}
-          </button>
-          <button className="fantasma" onClick={() => enviar('player:setSpectator', { spectator: true })}>Assistir</button>
-        </div>
-      ) : (
-        <button className="fantasma" disabled={sentados.length >= LIMITS.maxPlayers} onClick={() => enviar('player:setSpectator', { spectator: false })}>
-          Entrar na arena
-        </button>
-      )}
-
-      {souHost && (
-        <div className="pilha" style={{ gap: 6 }}>
-          <button style={{ height: 52 }} disabled={!podeComecar} onClick={() => enviar('host:startMatch')}>
-            Começar partida
-          </button>
-          {!podeComecar && (
-            <span className="fraco" style={{ textAlign: 'center' }}>
-              {sentados.length < LIMITS.minPlayers
-                ? 'Precisa de pelo menos 2 na arena. Chame um bot!'
-                : `Esperando: ${faltaPronto.map((p) => p.nickname).join(', ')}`}
-            </span>
+            </div>
           )}
-        </div>
+        </Gaveta>
       )}
-      {!souHost && host && <p className="fraco" style={{ textAlign: 'center' }}>Quem começa a partida é {host.nickname}.</p>}
-
-      <section className="pilha" style={{ gap: 8 }}>
-        <span className="rotulo">conversa</span>
-        <Chat
-          mensagens={chat}
-          jogadores={sala.players}
-          eu={eu}
-          silenciado={euJogador?.silenciado ?? false}
-          aoEnviar={(text) => enviar('chat:send', { text })}
-          altura={180}
-        />
-      </section>
     </div>
   );
 }
 
-function MenuDoHost({ jogador, enviar }: { jogador: PublicPlayer; enviar: Enviar }) {
-  const [aberto, setAberto] = useState(false);
+/** Um lugar ocupado: o retrato com o anel da cor, o nome, o papel e — bem claro — se está pronto. */
+function Assento({
+  jogador: p, souEu, anfitriao, retrato, aoTrocar, acao,
+}: {
+  /** Diâmetro do retrato, em px. */
+  retrato: number;
+  jogador: PublicPlayer;
+  souEu: boolean;
+  anfitriao: boolean;
+  aoTrocar: () => void;
+  acao: ReactNode;
+}) {
+  const caiu = !p.bot && p.connection === 'DESCONECTADO';
+  const avatar = (
+    <Avatar personagem={p.personagem} tamanho={retrato} apagado={caiu}>
+      {p.pronto && <span className="avatar-marca" aria-hidden><Icone nome="check" tamanho={14} /></span>}
+    </Avatar>
+  );
   return (
-    <div style={{ position: 'relative' }}>
-      <button className="fantasma" aria-label={`Opções para ${jogador.nickname}`} aria-expanded={aberto} onClick={() => setAberto((v) => !v)} style={{ padding: '0 8px', minHeight: 34 }}>⋯</button>
-      {aberto && (
-        <div className="cartao pilha" style={{ position: 'absolute', right: 0, top: 38, zIndex: 5, gap: 6, padding: 8, width: 170 }}>
-          <button className="fantasma" onClick={() => { setAberto(false); enviar('host:silenciar', { playerId: jogador.id, silenciado: !jogador.silenciado }); }}>
-            {jogador.silenciado ? 'Liberar chat' : 'Silenciar'}
-          </button>
-          <button className="perigo" onClick={() => { setAberto(false); enviar('host:kick', { playerId: jogador.id }); }}>
-            Expulsar
-          </button>
-        </div>
-      )}
-    </div>
+    <li
+      className={`assento ${p.pronto ? 'assento--pronto' : ''} ${souEu ? 'assento--eu' : ''}`}
+      style={{ '--cor': corDoPersonagem(p.personagem) } as CSSProperties}
+    >
+      {souEu ? (
+        // O próprio retrato é o botão de trocar: nada de formulário à parte.
+        <button type="button" className="assento-trocar" aria-label="Trocar de personagem" title="Trocar de personagem" onClick={aoTrocar}>
+          {avatar}
+          <span className="assento-lapis" aria-hidden><Icone nome="trocar" tamanho={12} /></span>
+        </button>
+      ) : avatar}
+      <div className="assento-texto">
+        <span className="assento-nome">
+          <span className="corta">{p.nickname}</span>
+        </span>
+        <span className="assento-papel">
+          {/* "você" mora na linha de baixo: a de cima é toda do apelido, que em 360 px precisa dela. */}
+          {souEu && <span className="selo selo--fogo">você</span>}
+          {/* Ícone e palavra andam juntos: no pedestal estreito a coroa ficava numa linha e "anfitrião" na outra. */}
+          {p.bot && <span className="assento-papel-par"><Icone nome="robo" tamanho={14} />bot {NOME_DIFICULDADE[p.bot.difficulty]}</span>}
+          {!p.bot && anfitriao && <span className="assento-papel-par"><Icone nome="coroa" tamanho={14} />anfitrião</span>}
+          {!p.bot && !anfitriao && caiu && <span className="assento-papel-par"><Icone nome="semSinal" tamanho={14} />caiu</span>}
+          {!p.bot && !anfitriao && !caiu && NOME_DO_PERSONAGEM[p.personagem]}
+          {p.silenciado && ' · silenciado'}
+        </span>
+      </div>
+      <span className={`assento-estado ${p.pronto ? 'assento-estado--pronto' : ''}`}>
+        {p.pronto ? 'pronto' : 'esperando'}
+      </span>
+      {acao}
+    </li>
   );
 }

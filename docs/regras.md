@@ -83,8 +83,8 @@ números vêm de `packages/rules/src/constantes.ts`, e mudar um deles é mudar u
   instante, é empate e ninguém pontua.
 - **RN-52** Depois dos minutos combinados (RN-07), blocos caem do céu, um a cada 0,4 s,
   começando no canto de cima à esquerda (1,1) e seguindo em espiral pelas bordas até o
-  centro. Quem estiver na casa em que o bloco cai morre. As próximas casas piscam antes, e a
-  sombra do bloco aparece enquanto ele cai.
+  centro. Quem estiver na casa em que o bloco cai morre. As próximas casas ficam marcadas
+  antes (a marca esquenta até o bloco cair), e a sombra do bloco cresce enquanto ele cai.
 - **RN-53** A rodada termina, no máximo, quando o último bloco cai (todos que sobraram
   morrem: empate).
 - **RN-54** Entre rodadas, 4 s de placar. Vence a partida quem chegar primeiro às vitórias
