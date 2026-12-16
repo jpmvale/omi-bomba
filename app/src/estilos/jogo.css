@@ -270,8 +270,9 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
 .pl:not([data-estado='vivo']) .pl-nome { color: var(--texto-fraco); }
 .pl-marca {
   position: absolute;
-  right: -6px;
-  bottom: -4px;
+  /* Para o lado, não para baixo: embaixo do retrato fica o nome, e a marca comia o acento do "Você". */
+  right: -8px;
+  bottom: -1px;
   display: grid;
   place-items: center;
   width: 17px;
