@@ -42,7 +42,7 @@ html[data-partida], html[data-partida] body {
 .casca[data-tela='jogo'] {
   --p-vh: 100vh;
   --p-topo: 48px;
-  --p-placar: 60px;
+  --p-placar: 68px;
   --p-meu: 36px;
   /* O mínimo que a base pede: uma linha de dica. Com controles de toque, bem mais (abaixo). */
   --p-base-min: 68px;
@@ -230,19 +230,22 @@ html[data-partida='fim'] .casca[data-tela='jogo'] { --p-base-min: 0px; }
   justify-items: center;
   align-content: center;
   row-gap: 2px;
-  padding: 3px 3px 4px;
+  padding: 5px 3px 3px;
   border-radius: var(--r-md);
   background: rgba(22, 28, 51, 0.6);
   transition: background-color var(--d-2) linear;
 }
 .pl[data-eu] { background: var(--superficie-2); box-shadow: inset 0 0 0 1.5px var(--fogo-2); }
 .pl[data-venceu] { background: var(--fogo-fundo); }
-.pl .avatar { box-shadow: 0 0 0 2px var(--cor); margin: 2px 0 1px; }
+.pl .avatar { box-shadow: 0 0 0 2px var(--cor); }
+/* Fora da rodada: apagado, mas ainda dá para ver quem é (o `apagado` do retrato some demais neste tamanho). */
+.pl:not([data-estado='vivo']) .avatar { --cor: var(--linha-forte) !important; }
+.pl:not([data-estado='vivo']) .avatar canvas { opacity: 0.55; filter: grayscale(0.85); }
 .pl-nome {
   max-width: 100%;
   font-size: 11px;
   font-weight: 650;
-  line-height: 1.15;
+  line-height: 13px;
   color: var(--texto-medio);
 }
 .pl[data-eu] .pl-nome { color: var(--texto); font-weight: 800; }
@@ -588,7 +591,7 @@ button.botao-bomba[data-sem-bomba] { filter: grayscale(0.85) brightness(0.72); }
   -webkit-text-stroke: calc(var(--casa) * 0.36) #05070f;
   paint-order: stroke fill;
   text-shadow: 0 calc(var(--casa) * 0.16) 0 var(--fogo-base);
-  animation: contagem-estala 940ms var(--curva-mola) both;
+  animation: contagem-estala 700ms var(--curva-mola) backwards;
 }
 .contagem-numero--vai {
   color: var(--sucesso);
@@ -596,12 +599,11 @@ button.botao-bomba[data-sem-bomba] { filter: grayscale(0.85) brightness(0.72); }
   text-shadow: 0 calc(var(--casa) * 0.14) 0 #17633a;
   animation: contagem-vai 750ms var(--curva) both;
 }
+/* Termina visível: o número só sai quando o seguinte chega (o quadro que troca o texto pode atrasar). */
 @keyframes contagem-estala {
   0% { transform: scale(2.1); opacity: 0; }
   22% { transform: scale(0.92); opacity: 1; }
   36% { transform: scale(1); }
-  82% { transform: scale(1); opacity: 1; }
-  100% { transform: scale(0.82); opacity: 0; }
 }
 @keyframes contagem-vai {
   0% { transform: scale(0.5); opacity: 0; }
@@ -902,7 +904,7 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
   gap: 2px 4px;
   padding: 4px 4px 2px 8px;
 }
-.partida[data-formato='deitado'] .p-rodada { order: 1; flex: 1 0 100%; flex-direction: row; align-items: baseline; gap: 6px; }
+.partida[data-formato='deitado'] .p-rodada { order: 1; flex: 1 0 100%; flex-flow: row wrap; align-items: baseline; gap: 0 6px; }
 .partida[data-formato='deitado'] .p-rodada strong { font-size: var(--t-2); }
 .partida[data-formato='deitado'] .p-relogio { order: 2; height: 30px; padding: 0 10px 0 7px; font-size: var(--t-3); }
 .partida[data-formato='deitado'] .p-relogio[data-estado='fechando'] { font-size: var(--t-1); }
@@ -1028,7 +1030,10 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
 .partida[data-formato='largo'] .pl[data-eu] { background: var(--superficie-2); }
 .partida[data-formato='largo'] .pl[data-venceu] { background: var(--fogo-fundo); }
 .partida[data-formato='largo'] .pl .avatar { grid-row: 1 / 3; margin: 0; box-shadow: 0 0 0 2.5px var(--cor); }
-.partida[data-formato='largo'] .pl-nome { grid-column: 2; align-self: end; font-size: var(--t-3); }
+.partida[data-formato='largo'] .pl-nome { grid-column: 2; align-self: end; font-size: var(--t-3); line-height: 1.3; }
+/* Sem nada para mostrar embaixo do nome, ele fica no meio da linha. */
+.partida[data-formato='largo'] .pl:not(:has(.ficha, .pl-estado)) .pl-nome { grid-row: 1 / 3; align-self: center; }
+.partida[data-formato='largo'] .pl:not(:has(.ficha, .pl-estado)) .pl-extra { display: none; }
 .partida[data-formato='largo'] .pl .pips { grid-column: 3; grid-row: 1 / 3; height: 12px; gap: 5px; }
 .partida[data-formato='largo'] .pl .pip { width: 11px; height: 11px; }
 .partida[data-formato='largo'] .pl-extra { display: flex; grid-column: 2; grid-row: 2; align-self: start; min-height: 22px; align-items: center; }
@@ -1135,8 +1140,16 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
   .partida[data-formato='pe'] .ficha { height: 32px; font-size: var(--t-3); }
 }
 
+/* Celular alto: sobra um vão entre a faixa do jogador e os controles, e é nele que o aviso cai
+ * (no baixo ele cobre a faixa por uns segundos — é o que há fora da arena e dos controles). */
+@media (min-height: 780px) and (max-width: 599px) and (orientation: portrait) {
+  .casca[data-tela='jogo'] {
+    --avisos-topo: calc(var(--seg-topo) + var(--p-topo) + var(--p-placar) + var(--p-arena-alt) + var(--p-meu) + 4px);
+  }
+}
+
 /* Celular baixo: cada pixel é da arena. */
 @media (max-height: 660px) and (orientation: portrait) {
-  .casca[data-tela='jogo'] { --p-topo: 46px; --p-placar: 58px; --p-meu: 32px; }
+  .casca[data-tela='jogo'] { --p-topo: 46px; --p-placar: 66px; --p-meu: 32px; }
   html[data-partida='toque'] .casca[data-tela='jogo'] { --p-base-min: 146px; }
 }

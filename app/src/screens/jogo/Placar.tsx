@@ -13,7 +13,7 @@ type Estado = 'vivo' | 'morto' | 'borda' | 'caiu';
 const MARCA: Partial<Record<Estado, NomeDoIcone>> = { borda: 'fantasma', caiu: 'semSinal' };
 const DITO: Record<Estado, string> = { vivo: 'na arena', morto: 'fora da rodada', borda: 'fantasma na borda', caiu: 'sem conexão' };
 /** O diâmetro do retrato no placar de cada formato. */
-const FOTO: Record<Formato, number> = { pe: 30, deitado: 24, largo: 38 };
+const FOTO: Record<Formato, number> = { pe: 28, deitado: 24, largo: 38 };
 
 function estadoDe(p: PublicPlayer, j: JogadorVisto | undefined, v: MatchView): Estado {
   if (p.connection !== 'CONECTADO' && !p.bot) return 'caiu';
@@ -58,7 +58,7 @@ export function Placar({ v, sala, eu, formato }: { v: MatchView; sala: RoomView;
             data-venceu={venceuAgora ? '' : undefined}
             style={{ '--cor': corDoPersonagem(p.personagem) } as CSSProperties}
           >
-            <Avatar personagem={p.personagem} tamanho={FOTO[formato]} apagado={estado !== 'vivo'}>
+            <Avatar personagem={p.personagem} tamanho={FOTO[formato]}>
               {marca && <span className="pl-marca"><Icone nome={marca} tamanho={formato === 'largo' ? 14 : 12} /></span>}
             </Avatar>
             <span className="pl-nome corta">{id === eu ? 'Você' : p.nickname}</span>
@@ -66,7 +66,7 @@ export function Placar({ v, sala, eu, formato }: { v: MatchView; sala: RoomView;
             <span className="sr-only">, {DITO[estado]}</span>
             {formato === 'largo' && (
               <span className="pl-extra">
-                {j?.vivo ? <Poderes j={j} compacto /> : <span className="pl-estado">{DITO[estado]}</span>}
+                {j?.vivo ? <Poderes j={j} compacto={id !== eu} /> : <span className="pl-estado">{DITO[estado]}</span>}
               </span>
             )}
           </li>
