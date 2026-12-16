@@ -87,6 +87,8 @@ export function App() {
   const estado = useEstadoVisto();
   const conexao = useRef<Conexao | null>(null);
   const chatVisivel = useRef(false);
+  /** Saída pedida por quem joga: o "você saiu" do servidor é a confirmação, não um erro. */
+  const saindo = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [regras, setRegras] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [convite, setConvite] = useState<string | null>(() => sessao.codigoDoConvite());
@@ -123,6 +125,7 @@ export function App() {
   };
 
   const voltarAoInicio = useCallback(() => {
+    if (saindo.current !== null) { clearTimeout(saindo.current); saindo.current = null; }
     const codigo = ler().codigo;
     if (codigo) sessao.esquecer(codigo);
     sessao.esquecerUltima();
@@ -186,7 +189,9 @@ export function App() {
       case 'error': {
         const { code, params } = msg.payload as { code: string; params?: { motivo?: string } };
         if (code === 'INVALID_TOKEN' || code === 'ROOM_NOT_FOUND') {
-          if (params?.motivo === 'FORA_DA_SALA') { tocar('erro'); errar('Você saiu da sala.'); }
+          // Quem saiu de propósito ouve a confirmação, sem o som nem a cor de erro.
+          if (params?.motivo === 'FORA_DA_SALA' && saindo.current !== null) avisar('Você saiu da sala.');
+          else if (params?.motivo === 'FORA_DA_SALA') { tocar('erro'); errar('Você saiu da sala.'); }
           else if (code === 'ROOM_NOT_FOUND') { tocar('erro'); errar('Essa sala não existe mais.'); }
           voltarAoInicio();
           return;
@@ -267,8 +272,11 @@ export function App() {
   };
 
   const sair = () => {
+    if (saindo.current !== null) return;
     enviar('player:leave');
-    setTimeout(voltarAoInicio, 150);
+    // O servidor costuma responder antes disto (e `voltarAoInicio` cancela a espera);
+    // sem resposta (conexão caída), a tela volta sozinha.
+    saindo.current = setTimeout(voltarAoInicio, 150);
   };
 
   const jogarAqui = () => {
