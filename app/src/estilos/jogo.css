@@ -997,6 +997,9 @@ button.menu-item--perigo, button.menu-item--perigo svg { --b-cor: var(--perigo);
   padding: 2px 8px 2px 5px;
 }
 .partida[data-formato='deitado'] .pl .avatar { grid-row: 1 / 3; align-self: center; margin: 1px 0; }
+/* O retrato aqui tem 24 px: a marca de 17 cobria quase metade dele. */
+.partida[data-formato='deitado'] .pl-marca { right: -8px; bottom: -3px; width: 15px; height: 15px; }
+.partida[data-formato='deitado'] .pl-marca svg { width: 11px; height: 11px; }
 .partida[data-formato='deitado'] .pips { height: 7px; }
 .partida[data-formato='deitado'] .pip { width: 6px; height: 6px; }
 

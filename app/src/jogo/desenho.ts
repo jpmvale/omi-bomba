@@ -202,8 +202,9 @@ export function desenharArena(
         x = fa[0] + (x - fa[0]) * alpha;
         y = fa[1] + (y - fa[1]) * alpha;
       }
-      // Na fileira de cima a cabeça sairia da tela: ele desce o bastante para caber.
-      const cy = Math.max(y * casa + casa / 2, casa * (TOPO_DO_BONECO + 0.03));
+      // Na fileira de cima a cabeça sairia da tela: ele desce o bastante para caber. Na de baixo
+      // quem saía era o anel de "você" (ele fica em cy + 0,38 e tem 0,25 de raio e traço): sobe um nada.
+      const cy = Math.min(Math.max(y * casa + casa / 2, casa * (TOPO_DO_BONECO + 0.03)), casa * (ALTURA - 0.65));
       const andando = j.fantasma?.mov != null;
       const b: Boneco = {
         j, p, cx: x * casa + casa / 2, cy, olhando: j.olhando, anda: andando ? j.fantasma!.mov!.progresso / UNIDADE : 0,
