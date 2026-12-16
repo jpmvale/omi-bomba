@@ -820,7 +820,7 @@ button.menu-item { justify-content: flex-start; min-height: 52px; gap: var(--e-3
   border-radius: var(--r-lg);
   background: var(--frio-fundo);
 }
-.regra-destaque > svg, .regra-destaque > .regra-icone {
+.regra-destaque > svg {
   display: grid;
   place-items: center;
   width: 40px;

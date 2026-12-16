@@ -138,12 +138,5 @@
   --avisos-alinha: center;
   --avisos-entrada: 14px;   /* de onde o aviso chega: de baixo (positivo) ou de cima (negativo) */
 
-  /* --- Apelidos do sistema antigo, para a tela do jogo de hoje não quebrar.
-     Não use em código novo. */
-  --vidas: var(--perigo);
-  --borda: var(--linha);
-  --nota-alta: var(--sucesso);
-  --texto-apagado: var(--texto-fraco);
-
   color-scheme: dark;
 }

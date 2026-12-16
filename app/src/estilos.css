@@ -35,7 +35,7 @@
  * Campo   `<input>` puro; `.campo` (rótulo + campo + `.campo-dica`); `.codigo`.
  *         O contorno é `--contorno` (3:1 contra o cartão); `--linha-forte` é
  *         só para contorno de botão, que já tem rótulo.
- * Cartão  `.cartao` (+ `--alto`); `.chip`; `.selo` (+ `--sucesso|aviso|perigo|
+ * Cartão  `.cartao` (+ `--alto`); `.selo` (+ `--sucesso|aviso|perigo|
  *         frio|fogo`); `.divisor`; `.vazio`; `.tecla` (+ `--larga`).
  * Escolha `<Segmentado opcoes valor aoMudar rotulo travado? />`.
  * Pessoa  `<Avatar personagem tamanho>` (anel na cor do personagem; filho

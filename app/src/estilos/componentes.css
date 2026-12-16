@@ -195,7 +195,7 @@ input.codigo {
 input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 600; }
 
 /* ---------------------------------------------------------------------------
-   Cartão, chip, selo, divisor, estado vazio
+   Cartão, selo, divisor, estado vazio
    ------------------------------------------------------------------------- */
 
 .cartao {
@@ -205,21 +205,6 @@ input.codigo::placeholder { letter-spacing: 0.32em; font-weight: 600; }
   box-shadow: var(--luz), var(--sombra-1);
 }
 .cartao--alto { box-shadow: var(--luz), var(--sombra-2); }
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
-  background: var(--superficie-2);
-  color: var(--texto-medio);
-  font-size: var(--t-2);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 
 /* Selo: um estado em uma palavra, com a cor do estado. */
 .selo {

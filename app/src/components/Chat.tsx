@@ -26,10 +26,12 @@ export function Chat({
   const [texto, setTexto] = useState('');
   const lista = useRef<HTMLDivElement>(null);
 
+  // Pela última fala, e não pelo tamanho da lista: cheia (200), ela troca de fala sem mudar de tamanho.
+  const ultima = mensagens[mensagens.length - 1]?.id;
   useEffect(() => {
     const el = lista.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [mensagens.length]);
+  }, [ultima]);
 
   const enviar = () => {
     const t = texto.trim();
