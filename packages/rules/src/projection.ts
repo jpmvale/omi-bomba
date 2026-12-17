@@ -9,7 +9,7 @@
 
 import type { Abate, Bomba, Chama, Evento, Fase, Item, JogadorNoJogo, MatchOptions, MatchState, PlayerId } from './types.js';
 
-export type JogadorVisto = Omit<JogadorNoJogo, 'querBomba' | 'imuneAte'>;
+export type JogadorVisto = Omit<JogadorNoJogo, 'querBomba' | 'imuneAte' | 'paraAoSoltar'>;
 
 export interface MatchView {
   matchId: string;

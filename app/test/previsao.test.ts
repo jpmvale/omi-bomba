@@ -132,3 +132,68 @@ describe('previsão do próprio boneco', () => {
     expect(distancia(r.ultima!, pos(r.servidor))).toBeLessThan(0.01);
   });
 });
+
+/**
+ * O desenho a 60 quadros por segundo, em tempo contínuo: o servidor dá passos
+ * no compasso dele, e o relógio de passos do cliente começa numa defasagem
+ * qualquer em relação a ele (é o instante em que a partida abriu na tela).
+ * Devolve a posição desenhada em cada quadro.
+ */
+function desenhar(ida: number, defasagem: number, roteiro: [number, Dir | null][], ate = 4000): [number, number][] {
+  const inicio = 1000 + defasagem;
+  const prev = criarPrevisao('eu', inicio);
+  let servidor = arena();
+  servidor = { ...servidor, jogadores: servidor.jogadores.map((j) => (j.id === 'eu' ? { ...j, x: 1, y: 1 } : j)) };
+  const grade = servidor.grade.join('');
+  const aCaminho: { chega: number; dir: Dir | null; seq: number }[] = [];
+  const quadros: { chega: number; view: MatchView }[] = [];
+  let visto: MatchView | null = null;
+  let proximoPasso = 0;
+  let r = 0;
+  const desenho: [number, number][] = [];
+  for (let agora = inicio; agora < ate; agora += 1000 / 60) {
+    while (r < roteiro.length && roteiro[r]![0] <= agora) {
+      const dir = roteiro[r]![1];
+      aCaminho.push({ chega: agora + ida, dir, seq: prev.registrar(dir, false, agora) });
+      r += 1;
+    }
+    while (proximoPasso <= agora) {
+      while (aCaminho.length > 0 && aCaminho[0]!.chega <= proximoPasso) {
+        const e = aCaminho.shift()!;
+        servidor = aplicarEntrada(servidor, 'eu', { dir: e.dir, bomba: false, seq: e.seq }, { guardarToque: true });
+      }
+      servidor = passo(servidor);
+      quadros.push({ chega: proximoPasso + ida, view: project(servidor) });
+      proximoPasso += TICK_MS;
+    }
+    while (quadros.length > 0 && quadros[0]!.chega <= agora) visto = quadros.shift()!.view;
+    const p = visto ? prev.onde(visto, grade, agora) : null;
+    if (p) desenho.push([p.x, p.y]);
+  }
+  return desenho;
+}
+
+describe('o desenho do próprio boneco, quadro a quadro', () => {
+  // 4 casas por segundo a 60 quadros: 1/15 de casa por quadro.
+  const porQuadro = 4 / 60;
+
+  it('andando reto, avança o mesmo tanto a cada quadro, em rede rápida e lenta, qualquer que seja a defasagem', () => {
+    for (const ida of [5, 10, 20, 40, 80]) {
+      for (let defasagem = 0; defasagem < TICK_MS; defasagem += 2.5) {
+        const d = desenhar(ida, defasagem + 0.37, [[1200, 'DIREITA']], 3200);
+        // Do meio da segunda casa até antes da parede do outro lado.
+        const andando = d.filter(([x], i) => i > 0 && d[i - 1]![0] > 1.5 && x < 12.5);
+        expect(andando.length).toBeGreaterThan(60);
+        for (let i = 1; i < d.length; i++) {
+          if (d[i - 1]![0] <= 1.5 || d[i]![0] >= 12.5) continue;
+          const passo = d[i]![0] - d[i - 1]![0];
+          // O vai e volta de 1/5 de casa por passo (ida curta e defasagem
+          // azarada) dava −0,13 e +0,27 aqui. Uma correção de um passo, que
+          // a rede pode exigir uma vez, desliza: fica longe disso.
+          expect(passo, `ida ${ida} ms, defasagem ${defasagem} ms, quadro ${i}`).toBeGreaterThan(porQuadro - 0.05);
+          expect(passo, `ida ${ida} ms, defasagem ${defasagem} ms, quadro ${i}`).toBeLessThan(porQuadro + 0.05);
+        }
+      }
+    }
+  });
+});

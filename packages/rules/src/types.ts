@@ -100,6 +100,12 @@ export interface JogadorNoJogo {
   /** Número da última entrada aplicada, e o passo em que chegou: é com isto que o cliente se acerta com o servidor. */
   entradaSeq: number;
   entradaPasso: number;
+  /**
+   * Soltando a direção, para onde está, mesmo entre duas casas (RN-20). Vale
+   * para quem manda tecla de gente; o bot (e o bot ao volante de quem caiu)
+   * termina a casa, porque planeja a partir da casa para onde está indo.
+   */
+  paraAoSoltar: boolean;
 }
 
 export interface Bomba {

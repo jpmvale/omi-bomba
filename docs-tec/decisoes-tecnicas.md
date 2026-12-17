@@ -212,3 +212,50 @@ Os controles de toque aparecem por `pointer: coarse` ou depois do primeiro toque
 `maxTouchPoints > 0` de antes punha direcional em notebook com tela de toque. Canhoto troca
 os lados e fica em `localStorage`, por aparelho. Tecla apertada dentro de um diálogo não é
 do jogo: sem isso, Enter no botão de confirmação soltava bomba.
+
+## ADR-O22 — Movimento fluido: o desenho não volta, a correção desliza, a curva tardia vale
+
+A sensação de "preso na grade" tinha três causas, medidas desenhando a posição prevista
+quadro a quadro, a 60 por segundo, contra um servidor em tempo contínuo
+(`app/test/previsao.test.ts`, "o desenho do próprio boneco, quadro a quadro"):
+
+1. **Vai e volta de 1/5 de casa, 20 vezes por segundo.** O retrato do servidor era limitado
+   ao passo local de *agora*; quando a entrada chegava ao servidor antes do passo local
+   previsto (ida curta, de até ~15 ms, e a defasagem entre os relógios sorteada ao abrir a
+   partida), o mesmo quadro valia um passo no fim de um passo local e outro no começo do
+   seguinte. Andando reto, o boneco ia +0,27 e −0,13 casa a cada passo — em algumas
+   partidas sim, em outras não. O teto agora é o passo local em que o quadro **chegou**,
+   fixo para aquele quadro.
+2. **Correção que estalava.** Só desvio acima de 0,35 casa deslizava; o mais comum, de um
+   passo (0,2 casa), saltava na tela. Agora desliza tudo que o alvo pula além do que o
+   boneco anda naquele quadro (com folga para a meia-volta). No roteiro com curvas,
+   paradas e meias-voltas, o pior salto entre quadros caiu de 0,27 para 0,07–0,2 casa, e
+   os saltos visíveis (acima de 0,06 casa) caíram pela metade.
+3. **Curva tardia perdida.** Quem passava do centro da esquina e apertava para o lado
+   seguia até o pilar e parava de cara para ele. Agora recua até a esquina e vira (RN-26,
+   `curvaPerdida` em `movimento.ts`), espelho do toque do ADR-O14. Recua sem trocar o rumo,
+   senão a tecla que seguia segurada viraria meia-volta e desfaria a curva.
+
+**Perde-se:** a regra fica um pouco maior, nas duas pontas (o cliente roda a mesma função).
+O que resta de salto é inerente a prever a 20 passos por segundo sem relógio combinado com o
+servidor: a entrada pode valer um passo antes ou depois do previsto, e a tela desliza a
+diferença. Soltar a tecla parando entre duas casas veio depois, no ADR-O23.
+
+## ADR-O23 — Gente para entre duas casas ao soltar a tecla
+
+Escolhido por João Pedro em 16/12/2026, depois do ADR-O22: terminar a casa ao soltar era
+o resto da sensação de "preso na grade". Continua a posição inteira do ADR-O03 (casa mais
+progresso de 0 a 1000); o que muda é que o movimento em curso pode ficar parado. Quem está
+entre duas casas ocupa a mais perto, como já ocupava andando: bomba, fogo, item e
+fechamento não mudaram. Apertar de novo segue, inverter volta, e apertar para o lado usa a
+curva perdida (RN-26), que para quem não segura o rumo vale além de meia casa: parado em
+3,7 de uma fileira, ↓ recua até a 3 se a 4 é pilar.
+O bot termina a casa: ele planeja a partir da casa para onde está indo, e parado no meio
+planejaria do lugar errado para sempre. Por isso o jogador ganhou `paraAoSoltar`, ligado
+pela entrada de gente (`guardarToque`) e desligado pela do bot, inclusive o bot ao volante
+de quem caiu; não sai no quadro (o cliente só prevê a si mesmo, que é gente).
+O desenho passou a dizer "andando" pela posição entre dois quadros, e não pela existência
+de movimento em curso: parado entre casas não mexe os pés.
+**Perde-se:** o toque rápido que dava exatamente uma casa agora dá um passo (1/5 de casa).
+Para acertar uma casa só, segura-se até lá.
+
